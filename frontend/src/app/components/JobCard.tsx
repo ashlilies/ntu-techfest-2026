@@ -41,6 +41,11 @@ interface JobCardProps {
 export function JobCard({ job, onViewDetails }: JobCardProps) {
   const [isSaved, setIsSaved] = useState(false);
 
+  // Clamp percentages between 0 and 100
+  const clampedCompatibilityScore = Math.min(Math.max(job.compatibilityScore, 0), 100);
+  const clampedHireChance = Math.min(Math.max(job.hireChance, 0), 100);
+  const clampedInterestMatch = Math.min(Math.max(job.interestMatch, 0), 100);
+
   return (
     <div className="bg-white rounded-xl p-6 border border-gray-200 hover:shadow-lg transition-all duration-300 hover:border-[#FFD93D]">
       <div className="flex justify-between items-start mb-4">
@@ -88,11 +93,11 @@ export function JobCard({ job, onViewDetails }: JobCardProps) {
             <TrendingUp className="w-3 h-3 text-[#F59E0B]" />
             <span className="text-xs text-[#D97706] font-medium">Match</span>
           </div>
-          <div className="text-xl font-bold text-[#D97706]">{job.compatibilityScore}%</div>
+          <div className="text-xl font-bold text-[#D97706]">{clampedCompatibilityScore}%</div>
           <div className="w-full bg-white/50 rounded-full h-1 mt-1.5">
             <div
               className="bg-[#F59E0B] h-1 rounded-full transition-all duration-500"
-              style={{ width: `${job.compatibilityScore}%` }}
+              style={{ width: `${clampedCompatibilityScore}%` }}
             />
           </div>
         </div>
@@ -102,11 +107,11 @@ export function JobCard({ job, onViewDetails }: JobCardProps) {
             <Target className="w-3 h-3 text-[#FF6B9D]" />
             <span className="text-xs text-[#E11D48] font-medium">Hire</span>
           </div>
-          <div className="text-xl font-bold text-[#E11D48]">{job.hireChance}%</div>
+          <div className="text-xl font-bold text-[#E11D48]">{clampedHireChance}%</div>
           <div className="w-full bg-white/50 rounded-full h-1 mt-1.5">
             <div
               className="bg-[#FF6B9D] h-1 rounded-full transition-all duration-500"
-              style={{ width: `${job.hireChance}%` }}
+              style={{ width: `${clampedHireChance}%` }}
             />
           </div>
         </div>
@@ -116,11 +121,11 @@ export function JobCard({ job, onViewDetails }: JobCardProps) {
             <Heart className="w-3 h-3 text-[#EA580C]" />
             <span className="text-xs text-[#EA580C] font-medium">Interest</span>
           </div>
-          <div className="text-xl font-bold text-[#EA580C]">{job.interestMatch}%</div>
+          <div className="text-xl font-bold text-[#EA580C]">{clampedInterestMatch}%</div>
           <div className="w-full bg-white/50 rounded-full h-1 mt-1.5">
             <div
               className="bg-[#EA580C] h-1 rounded-full transition-all duration-500"
-              style={{ width: `${job.interestMatch}%` }}
+              style={{ width: `${clampedInterestMatch}%` }}
             />
           </div>
         </div>

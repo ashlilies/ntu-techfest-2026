@@ -348,9 +348,9 @@ export default function App() {
       description: apiJob.description,
       salary: apiJob.salaryDesc || `$${apiJob.salaryLower} - $${apiJob.salaryUpper}`,
       type: apiJob.employmentType?.name || 'Full-time',
-      compatibilityScore: Math.floor(Math.random() * 40) + 60, // Mock for now
-      hireChance: Math.floor(Math.random() * 40) + 50, // Mock for now
-      interestMatch: Math.floor(Math.random() * 40) + 70, // Mock for now
+      compatibilityScore: Math.min(Math.max(Math.floor(Math.random() * 40) + 60, 0), 100),
+      hireChance: Math.min(Math.max(Math.floor(Math.random() * 40) + 50, 0), 100),
+      interestMatch: Math.min(Math.max(Math.floor(Math.random() * 40) + 70, 0), 100),
       postedDays: apiJob.postedAt ? Math.floor((new Date().getTime() - new Date(apiJob.postedAt).getTime()) / (1000 * 3600 * 24)) : 0,
       skills: [], // Would need to be extracted from description or separate API
       matchingSkills: [],
