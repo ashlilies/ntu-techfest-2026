@@ -8,7 +8,11 @@ def get_skills_from_resume(resume_text: str) -> str:
     """
     todo: refine this
     """
-    prompt = f"Extract the key skills from the following resume:\n\n{resume_text}"
+    prompt = (
+        "Extract the key skills from the following resume. "
+        "Return one skill per line, each skill description should be 2-5 words.\n\n"
+        f"{resume_text}"
+    )
     print("OpenAI prompt:", prompt)
     response = client.responses.create(
         model="gpt-5.2",
@@ -104,6 +108,7 @@ def get_job_requirements(job_description: str) -> str:
     """
     prompt = (
         "Summarize the key requirements for this job in 3-6 bullet points. "
+        "Each bullet should be 2-5 words. "
         "Return plain text, one bullet per line.\n\n"
         f"Job Description:\n{job_description}"
     )
