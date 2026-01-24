@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { JobCard, Job, JobRequirement } from '@/app/components/JobCard';
 import { ProgressTracker, ApplicationStage } from '@/app/components/ProgressTracker';
@@ -11,7 +11,7 @@ import { SearchFilters, FilterOptions } from '@/app/components/SearchFilters';
 import { CalendarView, CalendarEvent } from '@/app/components/CalendarView';
 import { TimeToEmployability } from '@/app/components/TimeToEmployability';
 import { SkillsTree, SkillNode } from '@/app/components/SkillsTree';
-import { useGetJobsJobJobsGetQuery, useGetEmploymentTypesJobEmploymentTypesGetQuery, useMatchResumeToJobJobJobsJobIdMatchPostMutation } from '@/api/jobApi';
+import { useGetJobsJobJobsGetQuery, useGetEmploymentTypesJobEmploymentTypesGetQuery, useMatchResumeToJobJobJobsJobIdMatchPostMutation, useGetResumeInfoJobResumeGetQuery, useUploadResumeJobResumePostMutation } from '@/api/jobApi';
 import { Map, User, LayoutDashboard, UserCircle, BookOpen, Calendar as CalendarIcon, TrendingUp, LogOut } from 'lucide-react';
 import { logout } from '@/store/authSlice';
 
@@ -221,6 +221,257 @@ const mockSkillsTree: SkillNode[] = [
   },
 ];
 
+// Frontend Engineer Skills
+const frontendSkills: SkillNode[] = [
+  {
+    id: 'html-css',
+    name: 'HTML & CSS',
+    level: 'beginner',
+    prerequisites: [],
+    description: 'Fundamental web technologies for creating web pages',
+    completed: true,
+  },
+  {
+    id: 'javascript',
+    name: 'JavaScript',
+    level: 'beginner',
+    prerequisites: ['html-css'],
+    description: 'Programming language for web development',
+    completed: true,
+  },
+  {
+    id: 'git',
+    name: 'Git Version Control',
+    level: 'beginner',
+    prerequisites: [],
+    description: 'Version control system for tracking code changes',
+    completed: true,
+  },
+  {
+    id: 'react',
+    name: 'React',
+    level: 'intermediate',
+    prerequisites: ['javascript'],
+    description: 'JavaScript library for building user interfaces',
+    completed: true,
+  },
+  {
+    id: 'typescript',
+    name: 'TypeScript',
+    level: 'intermediate',
+    prerequisites: ['javascript'],
+    description: 'Typed superset of JavaScript',
+    completed: false,
+  },
+  {
+    id: 'tailwind',
+    name: 'Tailwind CSS',
+    level: 'intermediate',
+    prerequisites: ['html-css'],
+    description: 'Utility-first CSS framework',
+    completed: false,
+  },
+  {
+    id: 'responsive',
+    name: 'Responsive Design',
+    level: 'intermediate',
+    prerequisites: ['html-css'],
+    description: 'Creating mobile-friendly interfaces',
+    completed: false,
+  },
+  {
+    id: 'testing-fe',
+    name: 'Testing (Frontend)',
+    level: 'advanced',
+    prerequisites: ['react', 'javascript'],
+    description: 'Unit and integration testing for frontend',
+    completed: false,
+  },
+  {
+    id: 'performance',
+    name: 'Performance Optimization',
+    level: 'advanced',
+    prerequisites: ['react'],
+    description: 'Web performance and optimization techniques',
+    completed: false,
+  },
+  {
+    id: 'state-mgmt',
+    name: 'State Management',
+    level: 'advanced',
+    prerequisites: ['react'],
+    description: 'Redux, Context API, or other state solutions',
+    completed: false,
+  },
+];
+
+// Backend Engineer Skills
+const backendSkills: SkillNode[] = [
+  {
+    id: 'python',
+    name: 'Python',
+    level: 'beginner',
+    prerequisites: [],
+    description: 'High-level programming language',
+    completed: true,
+  },
+  {
+    id: 'nodejs',
+    name: 'Node.js',
+    level: 'beginner',
+    prerequisites: [],
+    description: 'JavaScript runtime for server-side development',
+    completed: true,
+  },
+  {
+    id: 'git',
+    name: 'Git Version Control',
+    level: 'beginner',
+    prerequisites: [],
+    description: 'Version control system for tracking code changes',
+    completed: true,
+  },
+  {
+    id: 'database',
+    name: 'Database Design',
+    level: 'intermediate',
+    prerequisites: ['python', 'nodejs'],
+    description: 'SQL/NoSQL databases',
+    completed: false,
+  },
+  {
+    id: 'api',
+    name: 'RESTful APIs',
+    level: 'intermediate',
+    prerequisites: ['nodejs', 'python'],
+    description: 'Building API endpoints',
+    completed: false,
+  },
+  {
+    id: 'authentication',
+    name: 'Authentication & Security',
+    level: 'intermediate',
+    prerequisites: ['nodejs'],
+    description: 'JWT, OAuth, password hashing',
+    completed: false,
+  },
+  {
+    id: 'scaling',
+    name: 'Database Scaling',
+    level: 'intermediate',
+    prerequisites: ['database'],
+    description: 'Handling large-scale data',
+    completed: false,
+  },
+  {
+    id: 'docker',
+    name: 'Docker & Containerization',
+    level: 'advanced',
+    prerequisites: ['nodejs', 'python'],
+    description: 'Containerization and deployment',
+    completed: false,
+  },
+  {
+    id: 'microservices',
+    name: 'Microservices Architecture',
+    level: 'advanced',
+    prerequisites: ['api', 'docker'],
+    description: 'Building distributed systems',
+    completed: false,
+  },
+  {
+    id: 'monitoring',
+    name: 'Monitoring & Logging',
+    level: 'advanced',
+    prerequisites: ['docker'],
+    description: 'System monitoring and observability',
+    completed: false,
+  },
+];
+
+// Full Stack Engineer Skills
+const fullstackSkills: SkillNode[] = [
+  {
+    id: 'html-css',
+    name: 'HTML & CSS',
+    level: 'beginner',
+    prerequisites: [],
+    description: 'Fundamental web technologies',
+    completed: true,
+  },
+  {
+    id: 'javascript',
+    name: 'JavaScript',
+    level: 'beginner',
+    prerequisites: ['html-css'],
+    description: 'Core programming language',
+    completed: true,
+  },
+  {
+    id: 'python',
+    name: 'Python',
+    level: 'beginner',
+    prerequisites: [],
+    description: 'Backend language',
+    completed: true,
+  },
+  {
+    id: 'react',
+    name: 'React',
+    level: 'intermediate',
+    prerequisites: ['javascript'],
+    description: 'Frontend framework',
+    completed: true,
+  },
+  {
+    id: 'nodejs',
+    name: 'Node.js',
+    level: 'intermediate',
+    prerequisites: ['javascript'],
+    description: 'Backend runtime',
+    completed: false,
+  },
+  {
+    id: 'database',
+    name: 'Databases',
+    level: 'intermediate',
+    prerequisites: ['python', 'nodejs'],
+    description: 'SQL and NoSQL databases',
+    completed: false,
+  },
+  {
+    id: 'api',
+    name: 'API Development',
+    level: 'intermediate',
+    prerequisites: ['nodejs', 'python'],
+    description: 'RESTful and GraphQL APIs',
+    completed: false,
+  },
+  {
+    id: 'deployment',
+    name: 'Deployment & DevOps',
+    level: 'advanced',
+    prerequisites: ['react', 'nodejs'],
+    description: 'Deploying full-stack applications',
+    completed: false,
+  },
+  {
+    id: 'cloud',
+    name: 'Cloud Services (AWS/GCP)',
+    level: 'advanced',
+    prerequisites: ['deployment'],
+    description: 'Cloud deployment and services',
+    completed: false,
+  },
+];
+
+const roleSkillsMap: Record<string, SkillNode[]> = {
+  'frontend': frontendSkills,
+  'backend': backendSkills,
+  'fullstack': fullstackSkills,
+  'general': mockSkillsTree,
+};
+
 const mockUpdates: StatusUpdate[] = [
   {
     id: '1',
@@ -303,6 +554,7 @@ const mockCalendarEvents: CalendarEvent[] = [
 export default function App() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const token = useSelector((state: any) => state.auth.accessToken);
   const [activeTab, setActiveTab] = useState<'dashboard' | 'profile' | 'resources' | 'calendar' | 'analysis'>('dashboard');
 
   const handleLogout = () => {
@@ -314,7 +566,8 @@ export default function App() {
   const [selectedResourceJob, setSelectedResourceJob] = useState<Job | null>(null);
 
   // Skills tree state
-  const [skills, setSkills] = useState<SkillNode[]>(mockSkillsTree);
+  const [selectedRole, setSelectedRole] = useState<'frontend' | 'backend' | 'fullstack' | 'general'>('frontend');
+  const [skills, setSkills] = useState<SkillNode[]>(roleSkillsMap['frontend']);
   const [selectedSkill, setSelectedSkill] = useState<SkillNode | null>(null);
   const [resourceFilterKeywords, setResourceFilterKeywords] = useState<string[] | null>(null);
 
@@ -389,6 +642,10 @@ export default function App() {
   const { data: apiJobs, isLoading, error } = useGetJobsJobJobsGetQuery();
   const { data: employmentTypes } = useGetEmploymentTypesJobEmploymentTypesGetQuery();
   const [matchResume] = useMatchResumeToJobJobJobsJobIdMatchPostMutation();
+
+  // Resume API hooks
+  const { data: resumeInfo, isLoading: resumeLoading, refetch: refetchResume } = useGetResumeInfoJobResumeGetQuery();
+  const [uploadResume, { isLoading: uploadLoading }] = useUploadResumeJobResumePostMutation();
 
   // State for match scores
   const [matchScores, setMatchScores] = useState<Record<number, { matchScore: number; hireScore: number; interestScore: number }>>({});
@@ -551,6 +808,36 @@ export default function App() {
     }
   };
 
+  const handleResumeUpload = async (file: File) => {
+    try {
+      // Create FormData for proper multipart upload
+      const formData = new FormData();
+      formData.append('resume', file);
+
+      // Use fetch directly for file upload since RTK Query might not handle files properly
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'}/job/resume`, {
+        method: 'POST',
+        headers: {
+          ...(token && { 'Authorization': `Bearer ${token}` }),
+        },
+        body: formData,
+      });
+
+      if (!response.ok) {
+        throw new Error(`Upload failed: ${response.statusText}`);
+      }
+
+      const result = await response.json();
+      console.log('Upload successful:', result);
+
+      // Refetch resume info after successful upload
+      refetchResume();
+    } catch (error) {
+      console.error('Error uploading resume:', error);
+      // You might want to show a toast notification here
+    }
+  };
+
   const handleMarkAsRead = (id: string) => {
     setUpdates(updates.map((u) => (u.id === id ? { ...u, read: true } : u)));
   };
@@ -628,6 +915,17 @@ export default function App() {
           : skill
       )
     );
+  };
+
+  const handleRoleChange = (role: 'frontend' | 'backend' | 'fullstack' | 'general') => {
+    setSelectedRole(role);
+    setSkills(roleSkillsMap[role]);
+  };
+
+  const calculateSkillProgress = () => {
+    if (skills.length === 0) return 0;
+    const completed = skills.filter(s => s.completed).length;
+    return Math.round((completed / skills.length) * 100);
   };
 
   return (
@@ -743,7 +1041,11 @@ export default function App() {
               education={education}
               additionalDetails={additionalDetails}
               finalYearProject={finalYearProject}
+              resumeInfo={resumeInfo}
+              resumeLoading={resumeLoading}
+              uploadLoading={uploadLoading}
               onUpdate={handleProfileUpdate}
+              onResumeUpload={handleResumeUpload}
             />
           </div>
         )}
@@ -893,7 +1195,50 @@ export default function App() {
         {activeTab === 'analysis' && (
           <div className="max-w-6xl mx-auto">
             <div className="mb-6">
-              <h2 className="text-2xl font-bold text-gray-900 mb-2">Software Engineer Career Flowchart</h2>
+              <h2 className="text-2xl font-bold text-gray-900 mb-4">Career Development Roadmap</h2>
+              
+              {/* Role Selector */}
+              <div className="mb-6 flex items-center gap-4">
+                <label className="text-sm font-semibold text-gray-700">Select your target role:</label>
+                <div className="flex gap-2">
+                  {[
+                    { value: 'frontend' as const, label: 'Frontend Engineer' },
+                    { value: 'backend' as const, label: 'Backend Engineer' },
+                    { value: 'fullstack' as const, label: 'Full Stack Engineer' },
+                    { value: 'general' as const, label: 'General Software Engineer' },
+                  ].map(role => (
+                    <button
+                      key={role.value}
+                      onClick={() => handleRoleChange(role.value)}
+                      className={`px-4 py-2 rounded-lg font-medium transition-all ${
+                        selectedRole === role.value
+                          ? 'bg-gradient-to-r from-[#FFD93D] to-[#FF6B9D] text-white shadow-md'
+                          : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                      }`}
+                    >
+                      {role.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Progress Bar */}
+              <div className="mb-6 p-4 bg-white rounded-lg border border-gray-200">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-sm font-semibold text-gray-700">Your Progress</span>
+                  <span className="text-sm font-bold text-[#FF6B9D]">{calculateSkillProgress()}%</span>
+                </div>
+                <div className="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
+                  <div
+                    className="bg-gradient-to-r from-[#FFD93D] to-[#FF6B9D] h-full rounded-full transition-all duration-300"
+                    style={{ width: `${calculateSkillProgress()}%` }}
+                  />
+                </div>
+                <div className="mt-2 text-xs text-gray-600">
+                  {skills.filter(s => s.completed).length} of {skills.length} skills completed
+                </div>
+              </div>
+
               <p className="text-gray-600">
                 Follow your learning journey from basic skills (left) to advanced skills (right). Click skills to explore resources.
               </p>

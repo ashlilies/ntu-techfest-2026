@@ -39,6 +39,7 @@ class User(Base):
     refresh_token: Mapped[List['RefreshToken']] = relationship('RefreshToken', uselist=True, back_populates='user')
     application: Mapped[List['Application']] = relationship('Application', uselist=True, back_populates='user')
     user_job_scoring: Mapped[List['UserJobScoring']] = relationship('UserJobScoring', uselist=True, back_populates='user')
+    job_requirement_user: Mapped[List['JobRequirementUser']] = relationship('JobRequirementUser', uselist=True, back_populates='user')
 
 
 class EmploymentType(Base):
@@ -163,6 +164,7 @@ class JobRequirements(Base):
     timestamp = mapped_column(DateTime(True), nullable=False, server_default=text('now()'))
 
     job: Mapped['Job'] = relationship('Job', back_populates='job_requirements')
+    job_requirement_user: Mapped[List['JobRequirementUser']] = relationship('JobRequirementUser', uselist=True, back_populates='job_requirement')
 
 
 class UserJobScoring(Base):
@@ -183,3 +185,21 @@ class UserJobScoring(Base):
 
     job: Mapped['Job'] = relationship('Job', back_populates='user_job_scoring')
     user: Mapped['User'] = relationship('User', back_populates='user_job_scoring')
+
+
+class JobRequirementUser(Base):
+    __tablename__ = 'job_requirement_user'
+    __table_args__ = (
+        ForeignKeyConstraint(['job_requirement_id'], ['public.job_requirements.id'], name='job_requirement_user_job_requirement_id_fkey'),
+        ForeignKeyConstraint(['user_id'], ['auth.user.id'], name='job_requirement_user_user_id_fkey'),
+        PrimaryKeyConstraint('job_requirement_id', 'user_id', name='job_requirement_user_pkey'),
+        {'schema': 'public'}
+    )
+
+    job_requirement_id = mapped_column(Integer, Identity(always=True, start=1, increment=1, minvalue=1, maxvalue=2147483647, cycle=False, cache=1), nullable=False)
+    is_meet_requirement = mapped_column(Boolean, nullable=False)
+    timestamp = mapped_column(DateTime(True), nullable=False)
+    user_id = mapped_column(Integer, nullable=False)
+
+    job_requirement: Mapped['JobRequirements'] = relationship('JobRequirements', back_populates='job_requirement_user')
+    user: Mapped['User'] = relationship('User', back_populates='job_requirement_user')

@@ -17,6 +17,7 @@ ACCESS_TOKEN_EXPIRE_MINUTES = int(getenv("JWT_ACCESS_TOKEN_EXPIRE_MINUTES"))
 REFRESH_TOKEN_EXPIRE_DAYS = int(getenv("JWT_REFRESH_TOKEN_EXPIRE_DAYS"))
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/token")
+oauth2_scheme_optional = OAuth2PasswordBearer(tokenUrl="/auth/token", auto_error=False)
 
 
 # --- JWT Utility Functions ---
@@ -193,6 +194,22 @@ def get_current_user(
         )
 
     return user
+
+
+def get_current_user_optional(
+    token: str | None = Depends(oauth2_scheme_optional),
+    db: Session = Depends(get_db),
+) -> User | None:
+    """
+    Optional dependency to retrieve the current user when a token is present.
+    """
+    if not token:
+        return None
+    payload = verify_jwt(token)
+    user_id = payload.get("sub")
+    if not user_id:
+        return None
+    return db.scalars(select(User).where(User.id == int(user_id))).one_or_none()
 
 
 def get_current_user_rbac(

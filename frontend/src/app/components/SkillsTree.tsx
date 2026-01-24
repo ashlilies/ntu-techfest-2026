@@ -117,87 +117,58 @@ export function SkillsTree({ skills, onSkillClick, onToggleComplete }: SkillsTre
     );
   };
 
-  // Calculate skill positions using a layered layout algorithm
+  // Calculate skill positions using difficulty levels (left=beginner, middle=intermediate, right=advanced)
   const calculateSkillPositions = () => {
     const positions: Record<string, { x: number; y: number }> = {};
 
     try {
-      const skillMap = new Map(skills.map(skill => [skill.id, skill]));
-
-      // Calculate depth/level for each skill
-      const getSkillDepth = (skillId: string, visited = new Set<string>()): number => {
-        if (visited.has(skillId)) return 0; // Prevent cycles
-        visited.add(skillId);
-
-        const skill = skillMap.get(skillId);
-        if (!skill || skill.prerequisites.length === 0) return 0;
-
-        const maxPrerequisiteDepth = Math.max(
-          ...skill.prerequisites.map(prereqId => getSkillDepth(prereqId, new Set(visited)))
-        );
-
-        return maxPrerequisiteDepth + 1;
+      // Group skills by difficulty level
+      const skillsByLevel: Record<string, SkillNode[]> = {
+        beginner: [],
+        intermediate: [],
+        advanced: []
       };
 
-      // Group skills by depth level
-      const skillsByLevel: Record<number, SkillNode[]> = {};
       skills.forEach(skill => {
-        const depth = getSkillDepth(skill.id);
-        if (!skillsByLevel[depth]) skillsByLevel[depth] = [];
-        skillsByLevel[depth].push(skill);
+        skillsByLevel[skill.level].push(skill);
       });
 
-      // Get all depth levels and sort them
-      const levels = Object.keys(skillsByLevel).map(Number).sort((a, b) => a - b);
-      const totalLevels = levels.length;
+      // Position columns: beginner (left), intermediate (middle), advanced (right)
+      const columnX = {
+        beginner: 15,
+        intermediate: 50,
+        advanced: 85
+      };
 
-      if (totalLevels === 0) return positions;
-
-      // Calculate horizontal spacing (left to right)
-      const leftMargin = 8;
-      const rightMargin = 8;
-      const availableWidth = 100 - leftMargin - rightMargin;
-      const levelSpacing = availableWidth / Math.max(totalLevels - 1, 1);
-
-      levels.forEach((level, levelIndex) => {
-        const skillsInLevel = skillsByLevel[level];
-        const levelX = leftMargin + (levelIndex * levelSpacing);
-
-        // Distribute skills vertically within the same level
-        const topMargin = 15;
-        const bottomMargin = 15;
+      // Distribute skills vertically within each column
+      Object.entries(skillsByLevel).forEach(([level, skillsInLevel]) => {
+        const x = columnX[level as 'beginner' | 'intermediate' | 'advanced'];
+        const topMargin = 10;
+        const bottomMargin = 10;
         const availableHeight = 100 - topMargin - bottomMargin;
 
         if (skillsInLevel.length === 1) {
-          // Single skill in level - center it vertically
-          positions[skillsInLevel[0].id] = {
-            x: levelX,
-            y: 50
-          };
+          positions[skillsInLevel[0].id] = { x, y: 50 };
         } else {
-          // Multiple skills - distribute vertically with minimum spacing
-          const minSpacing = 20;
-          const totalHeight = (skillsInLevel.length - 1) * minSpacing;
-          const remainingHeight = availableHeight - totalHeight;
-
-          if (remainingHeight > 0) {
-            const spacing = remainingHeight / (skillsInLevel.length - 1);
-            skillsInLevel.forEach((skill, skillIndex) => {
-              const y = topMargin + (skillIndex * (minSpacing + spacing));
-              positions[skill.id] = { x: levelX, y: Math.min(y, 85) };
-            });
-          } else {
-            // Fallback: distribute evenly if spacing is too tight
-            skillsInLevel.forEach((skill, skillIndex) => {
-              const y = topMargin + (skillIndex * (availableHeight / (skillsInLevel.length - 1 || 1)));
-              positions[skill.id] = { x: levelX, y };
-            });
-          }
+          // For intermediate skills, use more spacing
+          const spacing = level === 'intermediate' ? 25 : availableHeight / (skillsInLevel.length - 1);
+          skillsInLevel.forEach((skill, idx) => {
+            let y: number;
+            if (level === 'intermediate') {
+              // Center intermediate skills with larger spacing
+              const totalHeight = (skillsInLevel.length - 1) * spacing;
+              const startY = (100 - totalHeight) / 2;
+              y = startY + (idx * spacing);
+            } else {
+              y = topMargin + (idx * spacing);
+            }
+            positions[skill.id] = { x, y: Math.min(Math.max(y, topMargin), 90) };
+          });
         }
       });
     } catch (error) {
       console.error('Error calculating skill positions:', error);
-      // Fallback: simple positioning
+      // Fallback positioning
       skills.forEach((skill, index) => {
         positions[skill.id] = {
           x: 20 + (index % 3) * 30,
@@ -211,50 +182,29 @@ export function SkillsTree({ skills, onSkillClick, onToggleComplete }: SkillsTre
 
   const skillPositions = calculateSkillPositions();
 
-  return (
-    <div className="relative w-full h-[500px] bg-gradient-to-br from-blue-50 to-indigo-50 rounded-lg border border-gray-200 overflow-hidden">
-      {/* Background grid */}
-      <div className="absolute inset-0 opacity-10">
-        <svg width="100%" height="100%" className="absolute inset-0">
-          <defs>
-            <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
-              <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#000" strokeWidth="1"/>
-            </pattern>
-          </defs>
-          <rect width="100%" height="100%" fill="url(#grid)" />
-        </svg>
-      </div>
+  const createProgressionArrows = () => {
+    const arrows: Array<{ from: SkillNode; to: SkillNode }> = [];
+    
+    // Only connect skills that have actual prerequisite relationships
+    skills.forEach(skill => {
+      skill.prerequisites.forEach(prereqId => {
+        const prereq = skills.find(s => s.id === prereqId);
+        if (prereq) {
+          arrows.push({ from: prereq, to: skill });
+        }
+      });
+    });
+    
+    return arrows;
+  };
 
-      {/* Connection lines */}
+  const progressionArrows = createProgressionArrows();
+
+  return (
+    <div className="relative w-full h-[700px] overflow-hidden">
+      {/* Connection lines for skill progression */}
       <svg className="absolute inset-0 pointer-events-none" width="100%" height="100%">
         <defs>
-          <marker
-            id="arrowhead"
-            markerWidth="10"
-            markerHeight="7"
-            refX="9"
-            refY="3.5"
-            orient="auto"
-          >
-            <polygon
-              points="0 0, 10 3.5, 0 7"
-              fill="#10B981"
-            />
-          </marker>
-          <marker
-            id="arrowhead-incomplete"
-            markerWidth="10"
-            markerHeight="7"
-            refX="9"
-            refY="3.5"
-            orient="auto"
-          >
-            <polygon
-              points="0 0, 10 3.5, 0 7"
-              fill="#D1D5DB"
-            />
-          </marker>
-          {/* Alternative markers for manual orientation */}
           <marker
             id="arrowhead-right"
             markerWidth="10"
@@ -265,58 +215,35 @@ export function SkillsTree({ skills, onSkillClick, onToggleComplete }: SkillsTre
           >
             <polygon
               points="0 0, 10 3.5, 0 7"
-              fill="#10B981"
-            />
-          </marker>
-          <marker
-            id="arrowhead-incomplete-right"
-            markerWidth="10"
-            markerHeight="7"
-            refX="9"
-            refY="3.5"
-            orient="0"
-          >
-            <polygon
-              points="0 0, 10 3.5, 0 7"
-              fill="#D1D5DB"
+              fill="#FF6B9D"
             />
           </marker>
         </defs>
 
-        {/* Draw curved lines between skills and their prerequisites */}
-        {skills.map(skill =>
-          skill.prerequisites.map(prereqId => {
-            const prereq = skills.find(s => s.id === prereqId);
-            if (!prereq) return null;
+        {/* Draw progression arrows between skills */}
+        {progressionArrows.map((arrow, idx) => {
+          const fromPos = skillPositions[arrow.from.id];
+          const toPos = skillPositions[arrow.to.id];
 
-            const fromPos = skillPositions[prereq.id];
-            const toPos = skillPositions[skill.id];
+          if (!fromPos || !toPos) return null;
 
-            if (!fromPos || !toPos) return null;
+          if (isNaN(fromPos.x) || isNaN(fromPos.y) || isNaN(toPos.x) || isNaN(toPos.y)) {
+            return null;
+          }
 
-            // Create horizontal connection line for left-to-right flowchart
-            const midX = (fromPos.x + toPos.x) / 2;
-
-            // Ensure positions are valid numbers
-            if (isNaN(fromPos.x) || isNaN(fromPos.y) || isNaN(toPos.x) || isNaN(toPos.y)) {
-              return null;
-            }
-
-            return (
-              <line
-                key={`${prereqId}-${skill.id}`}
-                x1={`${fromPos.x}%`}
-                y1={`${fromPos.y}%`}
-                x2={`${toPos.x}%`}
-                y2={`${toPos.y}%`}
-                stroke={prereq.completed ? "#10B981" : "#D1D5DB"}
-                strokeWidth="2"
-                strokeDasharray={prereq.completed ? "0" : "5,5"}
-                markerEnd={`url(#${prereq.completed ? 'arrowhead-right' : 'arrowhead-incomplete-right'})`}
-              />
-            );
-          })
-        )}
+          return (
+            <line
+              key={idx}
+              x1={`${fromPos.x}%`}
+              y1={`${fromPos.y}%`}
+              x2={`${toPos.x}%`}
+              y2={`${toPos.y}%`}
+              stroke="#FF6B9D"
+              strokeWidth="2"
+              markerEnd="url(#arrowhead-right)"
+            />
+          );
+        })}
       </svg>
 
       {/* Skill nodes */}
@@ -329,42 +256,7 @@ export function SkillsTree({ skills, onSkillClick, onToggleComplete }: SkillsTre
         return renderSkillNode(skill, position.x, position.y);
       })}
 
-      {/* Legend */}
-      <div className="absolute bottom-4 left-4 bg-white rounded-lg p-3 shadow-md">
-        <h4 className="font-semibold text-sm mb-2">Flowchart Legend</h4>
-        <div className="space-y-1 text-xs">
-          <div className="flex items-center gap-2">
-            <div className="flex items-center gap-1">
-              <span>Basic</span>
-              <span>→</span>
-              <span>Advanced</span>
-            </div>
-            <span>Skill progression</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="flex items-center gap-1">
-              <div className="w-3 h-0.5 bg-green-600"></div>
-              <span>→</span>
-            </div>
-            <span>Completed path</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="flex items-center gap-1">
-              <div className="w-3 h-0.5 bg-gray-400 border-t border-dashed"></div>
-              <span>→</span>
-            </div>
-            <span>Incomplete path</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <CheckCircle className="w-4 h-4 text-green-600" />
-            <span>Completed skill</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <Circle className="w-4 h-4 text-gray-400" />
-            <span>Incomplete skill</span>
-          </div>
-        </div>
-      </div>
+
     </div>
   );
   } catch (error) {

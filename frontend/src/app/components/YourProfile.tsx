@@ -51,7 +51,15 @@ interface YourProfileProps {
   education: Education[];
   additionalDetails?: string;
   finalYearProject?: FinalYearProject;
+  resumeInfo?: {
+    filename: string;
+    storedPath: string;
+    uploadedAt: string;
+  };
+  resumeLoading?: boolean;
+  uploadLoading?: boolean;
   onUpdate: (data: any) => void;
+  onResumeUpload?: (file: File) => void;
 }
 
 export function YourProfile({
@@ -61,9 +69,13 @@ export function YourProfile({
   education,
   additionalDetails,
   finalYearProject,
-  onUpdate
+  resumeInfo,
+  resumeLoading,
+  uploadLoading,
+  onUpdate,
+  onResumeUpload
 }: YourProfileProps) {
-  const [activeSection, setActiveSection] = useState<'experience' | 'skills' | 'education' | 'additional' | 'project'>('experience');
+  const [activeSection, setActiveSection] = useState<'experience' | 'skills' | 'education' | 'additional' | 'project' | 'resume'>('resume');
 
   // Experience Form State
   const [showExpForm, setShowExpForm] = useState(false);
@@ -103,6 +115,7 @@ export function YourProfile({
   });
 
   const sections = [
+    { id: 'resume', icon: Upload, label: 'Resume' },
     { id: 'experience', icon: Briefcase, label: 'Past Experience' },
     { id: 'skills', icon: Code, label: 'Skills' },
     { id: 'education', icon: GraduationCap, label: 'Education' },
@@ -465,6 +478,105 @@ export function YourProfile({
                     )}
                   </div>
                 ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* RESUME SECTION */}
+        {activeSection === 'resume' && (
+          <div>
+            <div className="flex items-center justify-between mb-6">
+              <div>
+                <h2 className="text-2xl font-bold text-gray-900 mb-2">Resume Management</h2>
+                <p className="text-gray-600">Upload and manage your resume for job matching</p>
+              </div>
+            </div>
+
+            <div className="space-y-6">
+              {/* Current Resume Info */}
+              {resumeLoading ? (
+                <div className="bg-gray-50 rounded-lg p-6 text-center">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#FFD93D] mx-auto mb-4"></div>
+                  <p className="text-gray-600">Loading resume information...</p>
+                </div>
+              ) : resumeInfo ? (
+                <div className="bg-green-50 border border-green-200 rounded-lg p-6">
+                  <div className="flex items-center gap-3 mb-4">
+                    <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+                      <FileText className="w-6 h-6 text-green-600" />
+                    </div>
+                    <div>
+                      <h3 className="font-semibold text-gray-900">Current Resume</h3>
+                      <p className="text-sm text-gray-600">{resumeInfo.filename}</p>
+                    </div>
+                  </div>
+                  <div className="text-sm">
+                    <span className="font-medium text-gray-700">Uploaded:</span>
+                    <span className="ml-2 text-gray-600">
+                      {new Date(resumeInfo.uploadedAt).toLocaleDateString('en-US', {
+                        year: 'numeric',
+                        month: 'long',
+                        day: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                      })}
+                    </span>
+                  </div>
+                </div>
+              ) : (
+                <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-6 text-center">
+                  <Upload className="w-12 h-12 text-yellow-600 mx-auto mb-4" />
+                  <h3 className="font-semibold text-gray-900 mb-2">No Resume Uploaded</h3>
+                  <p className="text-gray-600 mb-4">Upload your resume to get better job matching results</p>
+                </div>
+              )}
+
+              {/* Upload New Resume */}
+              <div className="bg-white border border-gray-200 rounded-lg p-6">
+                <h3 className="font-semibold text-gray-900 mb-4">Upload New Resume</h3>
+                <div className="space-y-4">
+                  <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-[#FFD93D] transition-colors">
+                    <Upload className="w-8 h-8 text-gray-400 mx-auto mb-4" />
+                    <p className="text-gray-600 mb-4">Drag and drop your resume PDF here, or click to browse</p>
+                    <input
+                      type="file"
+                      accept=".pdf"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file && onResumeUpload) {
+                          onResumeUpload(file);
+                        }
+                      }}
+                      className="hidden"
+                      id="resume-upload"
+                      disabled={uploadLoading}
+                    />
+                    <label
+                      htmlFor="resume-upload"
+                      className={`inline-flex items-center px-4 py-2 rounded-lg font-medium text-sm transition-colors cursor-pointer ${
+                        uploadLoading
+                          ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                          : 'bg-[#FFD93D] text-gray-900 hover:bg-[#FFC107]'
+                      }`}
+                    >
+                      {uploadLoading ? (
+                        <>
+                          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-gray-500 mr-2"></div>
+                          Uploading...
+                        </>
+                      ) : (
+                        <>
+                          <Upload className="w-4 h-4 mr-2" />
+                          Choose PDF File
+                        </>
+                      )}
+                    </label>
+                  </div>
+                  <p className="text-xs text-gray-500 text-center">
+                    Only PDF files are accepted. Maximum file size: 10MB
+                  </p>
+                </div>
               </div>
             </div>
           </div>
