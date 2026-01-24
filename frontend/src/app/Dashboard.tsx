@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { JobCard, Job, JobRequirement } from '@/app/components/JobCard';
@@ -10,7 +10,7 @@ import { SearchFilters, FilterOptions } from '@/app/components/SearchFilters';
 import { CalendarView, CalendarEvent } from '@/app/components/CalendarView';
 import { TimeToEmployability } from '@/app/components/TimeToEmployability';
 import { SkillsTree, SkillNode } from '@/app/components/SkillsTree';
-import { useGetJobsJobJobsGetQuery, useGetEmploymentTypesJobEmploymentTypesGetQuery } from '@/api/jobApi';
+import { useGetJobsJobJobsGetQuery, useGetEmploymentTypesJobEmploymentTypesGetQuery, useMatchResumeToJobJobJobsJobIdMatchPostMutation } from '@/api/jobApi';
 import { Map, User, LayoutDashboard, UserCircle, BookOpen, Calendar as CalendarIcon, TrendingUp, LogOut } from 'lucide-react';
 import { logout } from '@/store/authSlice';
 
@@ -524,6 +524,35 @@ export default function App() {
   // Fetch jobs from API
   const { data: apiJobs, isLoading, error } = useGetJobsJobJobsGetQuery();
   const { data: employmentTypes } = useGetEmploymentTypesJobEmploymentTypesGetQuery();
+  const [matchResume] = useMatchResumeToJobJobJobsJobIdMatchPostMutation();
+
+  // State for match scores
+  const [matchScores, setMatchScores] = useState<Record<number, { matchScore: number; hireScore: number; interestScore: number }>>({});
+
+  // Fetch match scores for all jobs
+  useEffect(() => {
+    if (apiJobs) {
+      apiJobs.forEach(job => {
+        if (!matchScores[job.id]) {
+          matchResume({ jobId: job.id })
+            .unwrap()
+            .then(response => {
+              setMatchScores(prev => ({
+                ...prev,
+                [job.id]: {
+                  matchScore: response.matchScore,
+                  hireScore: response.hireScore,
+                  interestScore: response.interestScore
+                }
+              }));
+            })
+            .catch(error => {
+              console.error('Error fetching match score for job', job.id, error);
+            });
+        }
+      });
+    }
+  }, [apiJobs, matchResume, matchScores]);
 
   // Transform API jobs to frontend format
   const transformApiJobToJob = (apiJob: any): Job => {
@@ -539,7 +568,67 @@ export default function App() {
       return commonSkills.filter(skill => descLower.includes(skill.toLowerCase()));
     };
 
+    // Parse job requirements from API descriptions
+    const parseRequirements = (jobRequirements: any[]): JobRequirement[] => {
+      if (!jobRequirements || !Array.isArray(jobRequirements)) return [];
+
+      return jobRequirements.map(req => {
+        const description = req.description || '';
+        const descLower = description.toLowerCase();
+
+        // Extract skill name from the description itself
+        // Look for common skill patterns and extract the actual skill mentioned
+        let skill = description.trim();
+
+        // Remove common prefixes and suffixes to get the core skill
+        skill = skill.replace(/^(experience with|knowledge of|proficiency in|strong|solid|expertise in|skills in|background in)\s+/i, '');
+        skill = skill.replace(/\s+(is required|is preferred|experience|knowledge|proficiency|expertise|skills?|background).*$/i, '');
+        skill = skill.replace(/\s*\d+\s*(years?|yrs?)\s*(of\s*)?(experience|exp)?.*$/i, '');
+        skill = skill.replace(/^(required|preferred|must have|nice to have)\s*:\s*/i, '');
+        skill = skill.replace(/\s*-\s*(required|preferred|essential|desirable).*$/i, '');
+
+        // Clean up extra whitespace and punctuation
+        skill = skill.trim().replace(/[.,;:!?]+$/, '');
+
+        // If skill is still too long or generic, try to extract key terms
+        if (skill.length > 50 || skill.toLowerCase().includes('experience')) {
+          // Look for specific technologies or skills
+          const techMatches = description.match(/\b(React|TypeScript|JavaScript|Node\.js|Python|Java|C\+\+|C#|Go|Rust|HTML|CSS|SQL|MongoDB|PostgreSQL|MySQL|Redis|AWS|Azure|GCP|Docker|Kubernetes|Git|REST|GraphQL|API|Microservices|Agile|Scrum)\b/gi);
+          if (techMatches && techMatches.length > 0) {
+            skill = techMatches[0]; // Take the first match
+          }
+        }
+
+        // If we still don't have a good skill name, use the first meaningful word
+        if (!skill || skill.length < 2) {
+          const words = description.split(/\s+/).filter(word => word.length > 2);
+          skill = words.length > 0 ? words[0] : 'General Skills';
+        }
+
+        // Determine level (required vs preferred)
+        const level: 'required' | 'preferred' = descLower.includes('required') || descLower.includes('must') || descLower.includes('essential') ? 'required' : 'preferred';
+
+        // Extract years of experience
+        let yearsExperience: number | undefined;
+        const yearMatch = description.match(/(\d+)\s*(?:years?|yrs?)\s*(?:of\s*)?experience/i);
+        if (yearMatch) {
+          yearsExperience = parseInt(yearMatch[1]);
+        }
+
+        // For now, assume user doesn't have the skill (this could be enhanced with user profile data)
+        const userHasIt = false;
+
+        return {
+          skill,
+          level,
+          yearsExperience,
+          userHasIt
+        };
+      });
+    };
+
     const extractedSkills = extractSkills(apiJob.description || '');
+    const parsedRequirements = parseRequirements(apiJob.jobRequirements || []);
     
     return {
       id: apiJob.id.toString(),
@@ -549,14 +638,14 @@ export default function App() {
       description: apiJob.description,
       salary: apiJob.salaryDesc || `$${apiJob.salaryLower} - $${apiJob.salaryUpper}`,
       type: apiJob.employmentType?.name || 'Full-time',
-      compatibilityScore: Math.min(Math.max(Math.floor(Math.random() * 40) + 60, 0), 100),
-      hireChance: Math.min(Math.max(Math.floor(Math.random() * 40) + 50, 0), 100),
-      interestMatch: Math.min(Math.max(Math.floor(Math.random() * 40) + 70, 0), 100),
+      compatibilityScore: matchScores[apiJob.id]?.matchScore || Math.min(Math.max(Math.floor(Math.random() * 40) + 60, 0), 100),
+      hireChance: matchScores[apiJob.id]?.hireScore || Math.min(Math.max(Math.floor(Math.random() * 40) + 50, 0), 100),
+      interestMatch: matchScores[apiJob.id]?.interestScore || Math.min(Math.max(Math.floor(Math.random() * 40) + 70, 0), 100),
       postedDays: apiJob.postedAt ? Math.floor((new Date().getTime() - new Date(apiJob.postedAt).getTime()) / (1000 * 3600 * 24)) : 0,
       skills: extractedSkills,
       matchingSkills: [],
       missingSkills: [],
-      requirements: [], // Would need separate API or parsing
+      requirements: parsedRequirements,
       deadline: apiJob.closingDate || undefined,
     };
   };
