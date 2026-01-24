@@ -16,12 +16,12 @@ import { logout } from '@/store/authSlice';
 
 // Mock data with updated structure
 const mockRequirements: JobRequirement[] = [
-  { skill: 'React', level: 'required', yearsExperience: 3, userHasIt: true },
-  { skill: 'TypeScript', level: 'required', yearsExperience: 2, userHasIt: true },
-  { skill: 'Node.js', level: 'required', yearsExperience: 2, userHasIt: true },
-  { skill: 'GraphQL', level: 'required', yearsExperience: 1, userHasIt: false },
-  { skill: 'AWS', level: 'preferred', userHasIt: false },
-  { skill: 'Docker', level: 'preferred', userHasIt: false },
+  { skill: 'React', level: 'required', yearsExperience: 3, is_meet_requirement: true },
+  { skill: 'TypeScript', level: 'required', yearsExperience: 2, is_meet_requirement: true },
+  { skill: 'Node.js', level: 'required', yearsExperience: 2, is_meet_requirement: true },
+  { skill: 'GraphQL', level: 'required', yearsExperience: 1, is_meet_requirement: false },
+  { skill: 'AWS', level: 'preferred', is_meet_requirement: false },
+  { skill: 'Docker', level: 'preferred', is_meet_requirement: false },
 ];
 
 const mockJobs: Job[] = [
@@ -64,10 +64,10 @@ const mockJobs: Job[] = [
     matchingSkills: ['React', 'Python', 'PostgreSQL', 'Docker'],
     missingSkills: [],
     requirements: [
-      { skill: 'React', level: 'required', yearsExperience: 2, userHasIt: true },
-      { skill: 'Python', level: 'required', yearsExperience: 3, userHasIt: true },
-      { skill: 'PostgreSQL', level: 'required', yearsExperience: 2, userHasIt: true },
-      { skill: 'Docker', level: 'preferred', userHasIt: true },
+      { skill: 'React', level: 'required', yearsExperience: 2, is_meet_requirement: true },
+      { skill: 'Python', level: 'required', yearsExperience: 3, is_meet_requirement: true },
+      { skill: 'PostgreSQL', level: 'required', yearsExperience: 2, is_meet_requirement: true },
+      { skill: 'Docker', level: 'preferred', is_meet_requirement: true },
     ],
     hiringManager: {
       name: 'Mike Chen',
@@ -90,11 +90,11 @@ const mockJobs: Job[] = [
     matchingSkills: ['React', 'CSS'],
     missingSkills: ['Figma', 'Animation', 'A11y'],
     requirements: [
-      { skill: 'React', level: 'required', yearsExperience: 2, userHasIt: true },
-      { skill: 'Figma', level: 'required', yearsExperience: 2, userHasIt: false },
-      { skill: 'CSS/Tailwind', level: 'required', yearsExperience: 3, userHasIt: true },
-      { skill: 'Animation Libraries', level: 'preferred', userHasIt: false },
-      { skill: 'Accessibility', level: 'required', userHasIt: false },
+      { skill: 'React', level: 'required', yearsExperience: 2, is_meet_requirement: true },
+      { skill: 'Figma', level: 'required', yearsExperience: 2, is_meet_requirement: false },
+      { skill: 'CSS/Tailwind', level: 'required', yearsExperience: 3, is_meet_requirement: true },
+      { skill: 'Animation Libraries', level: 'preferred', is_meet_requirement: false },
+      { skill: 'Accessibility', level: 'required', is_meet_requirement: false },
     ],
     deadline: 'Feb 5',
     hiringManager: {
@@ -118,11 +118,11 @@ const mockJobs: Job[] = [
     matchingSkills: ['Python', 'PostgreSQL'],
     missingSkills: ['Django', 'Redis', 'Kubernetes'],
     requirements: [
-      { skill: 'Python', level: 'required', yearsExperience: 4, userHasIt: true },
-      { skill: 'Django/FastAPI', level: 'required', yearsExperience: 3, userHasIt: false },
-      { skill: 'PostgreSQL', level: 'required', yearsExperience: 2, userHasIt: true },
-      { skill: 'Redis', level: 'preferred', userHasIt: false },
-      { skill: 'Kubernetes', level: 'preferred', userHasIt: false },
+      { skill: 'Python', level: 'required', yearsExperience: 4, is_meet_requirement: true },
+      { skill: 'Django/FastAPI', level: 'required', yearsExperience: 3, is_meet_requirement: false },
+      { skill: 'PostgreSQL', level: 'required', yearsExperience: 2, is_meet_requirement: true },
+      { skill: 'Redis', level: 'preferred', is_meet_requirement: false },
+      { skill: 'Kubernetes', level: 'preferred', is_meet_requirement: false },
     ],
   },
 ];
@@ -872,14 +872,14 @@ export default function App() {
           yearsExperience = parseInt(yearMatch[1]);
         }
 
-        // For now, assume user doesn't have the skill (this could be enhanced with user profile data)
-        const userHasIt = false;
+        const is_meet_requirement =
+          req?.is_meet_requirement ?? req?.isMeetRequirement ?? false;
 
         return {
           skill,
           level,
           yearsExperience,
-          userHasIt
+          is_meet_requirement,
         };
       });
     };
@@ -1431,9 +1431,9 @@ export default function App() {
                       <div key={idx} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
                         <div className="flex items-center gap-3">
                           <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
-                            req.userHasIt ? 'bg-green-500' : 'bg-red-500'
+                            req.is_meet_requirement ? 'bg-green-500' : 'bg-red-500'
                           }`}>
-                            {req.userHasIt ? '✓' : '✗'}
+                            {req.is_meet_requirement ? '✓' : '✗'}
                           </div>
                           <div>
                             <p className="font-medium text-gray-900">{req.skill}</p>

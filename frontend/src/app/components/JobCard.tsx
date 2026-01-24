@@ -5,7 +5,7 @@ export interface JobRequirement {
   skill: string;
   level: 'required' | 'preferred';
   yearsExperience?: number;
-  userHasIt: boolean;
+  is_meet_requirement: boolean;
 }
 
 export interface Job {
@@ -138,12 +138,12 @@ export function JobCard({ job, onViewDetails }: JobCardProps) {
           {job.requirements.slice(0, 4).map((req, idx) => (
             <div key={idx} className="flex items-center justify-between text-sm">
               <div className="flex items-center gap-2">
-                {req.userHasIt ? (
+                {req.is_meet_requirement ? (
                   <CheckCircle2 className="w-4 h-4 text-green-600 flex-shrink-0" />
                 ) : (
                   <XCircle className="w-4 h-4 text-red-500 flex-shrink-0" />
                 )}
-                <span className={req.userHasIt ? 'text-gray-700' : 'text-gray-500'}>
+                <span className={req.is_meet_requirement ? 'text-gray-700' : 'text-gray-500'}>
                   {req.skill}
                   {req.yearsExperience && ` (${req.yearsExperience}+ yrs)`}
                 </span>
