@@ -47,6 +47,27 @@ const injectedRtkApi = api
         query: () => ({ url: `/job/applications` }),
         providesTags: ["Job Management"],
       }),
+      uploadResumeJobResumePost: build.mutation<
+        UploadResumeJobResumePostApiResponse,
+        UploadResumeJobResumePostApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/job/resume`,
+          method: "POST",
+          body: queryArg.bodyUploadResumeJobResumePost,
+        }),
+        invalidatesTags: ["Job Management"],
+      }),
+      matchResumeToJobJobJobsJobIdMatchPost: build.mutation<
+        MatchResumeToJobJobJobsJobIdMatchPostApiResponse,
+        MatchResumeToJobJobJobsJobIdMatchPostApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/job/jobs/${queryArg.jobId}/match`,
+          method: "POST",
+        }),
+        invalidatesTags: ["Job Management"],
+      }),
       aliveAdminJobAliveGet: build.query<
         AliveAdminJobAliveGetApiResponse,
         AliveAdminJobAliveGetApiArg
@@ -93,6 +114,16 @@ export type ApplyToJobJobJobsJobIdApplyPostApiArg = {
 export type GetMyApplicationsJobApplicationsGetApiResponse =
   /** status 200 Successful Response */ JobApplicationSchema[];
 export type GetMyApplicationsJobApplicationsGetApiArg = void;
+export type UploadResumeJobResumePostApiResponse =
+  /** status 201 Successful Response */ JobResumeUploadResponse;
+export type UploadResumeJobResumePostApiArg = {
+  bodyUploadResumeJobResumePost: BodyUploadResumeJobResumePost;
+};
+export type MatchResumeToJobJobJobsJobIdMatchPostApiResponse =
+  /** status 200 Successful Response */ JobMatchResponse;
+export type MatchResumeToJobJobJobsJobIdMatchPostApiArg = {
+  jobId: number;
+};
 export type AliveAdminJobAliveGetApiResponse =
   /** status 200 Successful Response */ AdminJobAliveResponse;
 export type AliveAdminJobAliveGetApiArg = void;
@@ -149,6 +180,18 @@ export type ValidationError = {
 export type HttpValidationError = {
   detail?: ValidationError[];
 };
+export type JobResumeUploadResponse = {
+  resumeId: string;
+  filename: string;
+  storedPath: string;
+};
+export type BodyUploadResumeJobResumePost = {
+  resume: Blob;
+};
+export type JobMatchResponse = {
+  jobId: number;
+  matchPercentage: number;
+};
 export type AdminJobAliveResponse = {
   alive: boolean;
 };
@@ -173,6 +216,8 @@ export const {
   useApplyToJobJobJobsJobIdApplyPostMutation,
   useGetMyApplicationsJobApplicationsGetQuery,
   useLazyGetMyApplicationsJobApplicationsGetQuery,
+  useUploadResumeJobResumePostMutation,
+  useMatchResumeToJobJobJobsJobIdMatchPostMutation,
   useAliveAdminJobAliveGetQuery,
   useLazyAliveAdminJobAliveGetQuery,
   useDecideApplicationAdminJobApplicationsUserIdJobIdPatchMutation,
