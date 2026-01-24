@@ -8,6 +8,7 @@ import { SearchFilters, FilterOptions } from '@/app/components/SearchFilters';
 import { CalendarView, CalendarEvent } from '@/app/components/CalendarView';
 import { VennDiagram } from '@/app/components/VennDiagram';
 import { TimeToEmployability } from '@/app/components/TimeToEmployability';
+import { useGetJobsJobJobsGetQuery, useGetEmploymentTypesJobEmploymentTypesGetQuery } from '@/api/jobApi';
 import { Map, User, LayoutDashboard, UserCircle, BookOpen, Calendar as CalendarIcon, TrendingUp } from 'lucide-react';
 
 // Mock data with updated structure
@@ -26,6 +27,7 @@ const mockJobs: Job[] = [
     title: 'Senior Frontend Developer',
     company: 'TechCorp Inc.',
     location: 'San Francisco, CA',
+    description: 'We are looking for a Senior Frontend Developer to join our team. You will be working with React, TypeScript, and modern web technologies to build amazing user experiences.',
     salary: '$120k - $160k',
     type: 'Full-time',
     compatibilityScore: 87,
@@ -48,6 +50,7 @@ const mockJobs: Job[] = [
     title: 'Full Stack Engineer',
     company: 'StartupXYZ',
     location: 'Remote',
+    description: 'Join our fast-growing startup as a Full Stack Engineer. You will work on both frontend and backend technologies including Node.js, React, and cloud services.',
     salary: '$100k - $140k',
     type: 'Remote',
     compatibilityScore: 92,
@@ -321,6 +324,34 @@ export default function App() {
     postedWithin: '',
   });
 
+  // Fetch jobs from API
+  const { data: apiJobs, isLoading, error } = useGetJobsJobJobsGetQuery();
+  const { data: employmentTypes } = useGetEmploymentTypesJobEmploymentTypesGetQuery();
+
+  // Transform API jobs to frontend format
+  const transformApiJobToJob = (apiJob: any): Job => {
+    return {
+      id: apiJob.id.toString(),
+      title: apiJob.title,
+      company: apiJob.company,
+      location: apiJob.location,
+      description: apiJob.description,
+      salary: apiJob.salaryDesc || `$${apiJob.salaryLower} - $${apiJob.salaryUpper}`,
+      type: apiJob.employmentType?.name || 'Full-time',
+      compatibilityScore: Math.floor(Math.random() * 40) + 60, // Mock for now
+      hireChance: Math.floor(Math.random() * 40) + 50, // Mock for now
+      interestMatch: Math.floor(Math.random() * 40) + 70, // Mock for now
+      postedDays: apiJob.postedAt ? Math.floor((new Date().getTime() - new Date(apiJob.postedAt).getTime()) / (1000 * 3600 * 24)) : 0,
+      skills: [], // Would need to be extracted from description or separate API
+      matchingSkills: [],
+      missingSkills: [],
+      requirements: [], // Would need separate API or parsing
+      deadline: apiJob.closingDate || undefined,
+    };
+  };
+
+  const jobs = apiJobs ? apiJobs.map(transformApiJobToJob) : mockJobs;
+
   const handleProfileUpdate = (updateData: any) => {
     switch (updateData.type) {
       case 'add_experience':
@@ -360,15 +391,16 @@ export default function App() {
     setUpdates(updates.map((u) => (u.id === id ? { ...u, read: true } : u)));
   };
 
-  const filteredJobs = mockJobs.filter((job) => {
+  const filteredJobs = jobs.filter((job) => {
     if (filters.search && !job.title.toLowerCase().includes(filters.search.toLowerCase()) &&
-        !job.company.toLowerCase().includes(filters.search.toLowerCase())) {
+        !job.company.toLowerCase().includes(filters.search.toLowerCase()) &&
+        !job.description?.toLowerCase().includes(filters.search.toLowerCase())) {
       return false;
     }
     if (filters.location && !job.location.toLowerCase().includes(filters.location.toLowerCase())) {
       return false;
     }
-    if (filters.jobType && job.type.toLowerCase() !== filters.jobType.toLowerCase()) {
+    if (filters.jobType && !job.type.toLowerCase().includes(filters.jobType.replace('-', ' '))) {
       return false;
     }
     if (filters.minCompatibility && job.compatibilityScore < filters.minCompatibility) {
@@ -469,13 +501,24 @@ export default function App() {
                   </select>
                 </div>
                 
-                {filteredJobs.map((job) => (
-                  <JobCard
-                    key={job.id}
-                    job={job}
-                    onViewDetails={setSelectedJob}
-                  />
-                ))}
+                {isLoading ? (
+                  <div className="flex justify-center items-center py-12">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#FFD93D]"></div>
+                    <span className="ml-2 text-gray-600">Loading jobs...</span>
+                  </div>
+                ) : error ? (
+                  <div className="text-center py-12">
+                    <p className="text-red-600">Failed to load jobs. Please try again later.</p>
+                  </div>
+                ) : (
+                  filteredJobs.map((job) => (
+                    <JobCard
+                      key={job.id}
+                      job={job}
+                      onViewDetails={setSelectedJob}
+                    />
+                  ))
+                )}
               </div>
             </div>
 
@@ -529,7 +572,7 @@ export default function App() {
                   </p>
                 </div>
                 <div className="space-y-6">
-                  {mockJobs.filter(j => j.missingSkills.length > 0).map(job => (
+                  {jobs.filter(j => j.missingSkills.length > 0).map(job => (
                     <div key={job.id}>
                       <div className="mb-4 p-4 bg-white rounded-lg border border-gray-200">
                         <h3 className="font-semibold text-gray-900 mb-1">{job.title} at {job.company}</h3>
@@ -569,7 +612,7 @@ export default function App() {
                 Visualize your best opportunities based on compatibility and hiring chances
               </p>
             </div>
-            <VennDiagram jobs={mockJobs} onSelectJob={setSelectedJob} />
+            <VennDiagram jobs={jobs} onSelectJob={setSelectedJob} />
           </div>
         )}
       </main>
