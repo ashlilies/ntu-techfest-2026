@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import List
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi.responses import FileResponse
 from PyPDF2 import PdfReader
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
@@ -85,6 +86,17 @@ class JobResumeUploadResponse(BaseModel):
     resume_id: str
     filename: str
     stored_path: str
+    uploaded_at: datetime.datetime
+
+class JobResumeInfoResponse(BaseModel):
+    filename: str
+    stored_path: str
+    uploaded_at: datetime.datetime
+
+class JobResumeDownloadResponse(BaseModel):
+    filename: str
+    stored_path: str
+    uploaded_at: datetime.datetime
 
 def _extract_resume_text(path: Path) -> str:
     if path.suffix.lower() == ".pdf":
@@ -108,6 +120,21 @@ def _split_requirements(text: str) -> list[str]:
     if not requirements:
         requirements = [text.strip()] if text.strip() else []
     return requirements
+
+def _get_latest_resume_path(user_id: int) -> Path | None:
+    base_dir = Path(__file__).resolve().parents[1] / "upload"
+    user_dir = base_dir / str(user_id)
+    if not user_dir.exists():
+        return None
+    resume_path = None
+    latest_mtime = -1.0
+    for path in user_dir.rglob("*"):
+        if path.is_file():
+            mtime = path.stat().st_mtime
+            if mtime > latest_mtime:
+                latest_mtime = mtime
+                resume_path = path
+    return resume_path
 
 @router.get("/alive", response_model=JobAliveResponse)
 def alive() -> JobAliveResponse:
@@ -231,6 +258,50 @@ def upload_resume(
         resume_id=resume_id,
         filename=safe_name,
         stored_path=str(stored_rel),
+        uploaded_at=datetime.datetime.now(datetime.timezone.utc),
+    )
+
+@router.get("/resume", response_model=JobResumeInfoResponse)
+def get_resume_info(
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Get the latest uploaded resume filename for the current user.
+    """
+    resume_path = _get_latest_resume_path(current_user.id)
+    if resume_path is None:
+        raise HTTPException(status_code=404, detail="Resume not found")
+
+    base_dir = Path(__file__).resolve().parents[1] / "upload"
+    stored_rel = resume_path.relative_to(base_dir)
+    uploaded_at = datetime.datetime.fromtimestamp(
+        resume_path.stat().st_mtime,
+        tz=datetime.timezone.utc,
+    )
+    return JobResumeInfoResponse(
+        filename=resume_path.name,
+        stored_path=str(stored_rel),
+        uploaded_at=uploaded_at,
+    )
+
+@router.get("/resume/download", response_model=JobResumeDownloadResponse)
+def download_resume(
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Download the latest uploaded resume for the current user.
+    """
+    resume_path = _get_latest_resume_path(current_user.id)
+    if resume_path is None:
+        raise HTTPException(status_code=404, detail="Resume not found")
+    uploaded_at = datetime.datetime.fromtimestamp(
+        resume_path.stat().st_mtime,
+        tz=datetime.timezone.utc,
+    )
+    return FileResponse(
+        path=resume_path,
+        filename=resume_path.name,
+        headers={"X-Upload-Time": uploaded_at.isoformat()},
     )
 
 @router.post("/jobs/{job_id}/match", response_model=JobMatchResponse)
@@ -266,20 +337,7 @@ def match_resume_to_job(
                 timestamp=scoring.timestamp,
             )
 
-    base_dir = Path(__file__).resolve().parents[1] / "upload"
-    user_dir = base_dir / str(current_user.id)
-    if not user_dir.exists():
-        raise HTTPException(status_code=404, detail="Resume not found")
-
-    resume_path = None
-    latest_mtime = -1.0
-    for path in user_dir.rglob("*"):
-        if path.is_file():
-            mtime = path.stat().st_mtime
-            if mtime > latest_mtime:
-                latest_mtime = mtime
-                resume_path = path
-
+    resume_path = _get_latest_resume_path(current_user.id)
     if resume_path is None:
         raise HTTPException(status_code=404, detail="Resume not found")
 
