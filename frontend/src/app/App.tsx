@@ -226,6 +226,7 @@ const mockCalendarEvents: CalendarEvent[] = [
     company: 'StartupXYZ',
     date: new Date(2026, 0, 27),
     time: '2:00 PM',
+    duration: 60,
     interviewType: 'video',
   },
   {
@@ -242,6 +243,7 @@ const mockCalendarEvents: CalendarEvent[] = [
     company: 'TechCorp',
     date: new Date(2026, 0, 24),
     time: '10:00 AM',
+    duration: 60,
     interviewType: 'video',
   },
 ];
@@ -479,7 +481,7 @@ export default function App() {
 
             {/* Right Column - Progress & Updates */}
             <div className="space-y-6">
-              <ProgressTracker stages={mockStages} />
+              <ProgressTracker stages={mockStages} onStageClick={() => setActiveTab('calendar')} />
               <StatusUpdates updates={updates} onMarkAsRead={handleMarkAsRead} />
             </div>
           </div>
