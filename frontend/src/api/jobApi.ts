@@ -30,6 +30,23 @@ const injectedRtkApi = api
         query: () => ({ url: `/job/employment-types` }),
         providesTags: ["Job Management"],
       }),
+      applyToJobJobJobsJobIdApplyPost: build.mutation<
+        ApplyToJobJobJobsJobIdApplyPostApiResponse,
+        ApplyToJobJobJobsJobIdApplyPostApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/job/jobs/${queryArg.jobId}/apply`,
+          method: "POST",
+        }),
+        invalidatesTags: ["Job Management"],
+      }),
+      getMyApplicationsJobApplicationsGet: build.query<
+        GetMyApplicationsJobApplicationsGetApiResponse,
+        GetMyApplicationsJobApplicationsGetApiArg
+      >({
+        query: () => ({ url: `/job/applications` }),
+        providesTags: ["Job Management"],
+      }),
       aliveAdminJobAliveGet: build.query<
         AliveAdminJobAliveGetApiResponse,
         AliveAdminJobAliveGetApiArg
@@ -37,12 +54,30 @@ const injectedRtkApi = api
         query: () => ({ url: `/admin/job/alive` }),
         providesTags: ["Job Management (Admin)"],
       }),
+      decideApplicationAdminJobApplicationsUserIdJobIdPatch: build.mutation<
+        DecideApplicationAdminJobApplicationsUserIdJobIdPatchApiResponse,
+        DecideApplicationAdminJobApplicationsUserIdJobIdPatchApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/admin/job/applications/${queryArg.userId}/${queryArg.jobId}`,
+          method: "PATCH",
+          body: queryArg.applicationDecision,
+        }),
+        invalidatesTags: ["Job Management (Admin)"],
+      }),
+      listApplicationsAdminJobApplicationsGet: build.query<
+        ListApplicationsAdminJobApplicationsGetApiResponse,
+        ListApplicationsAdminJobApplicationsGetApiArg
+      >({
+        query: () => ({ url: `/admin/job/applications` }),
+        providesTags: ["Job Management (Admin)"],
+      }),
     }),
     overrideExisting: false,
   });
 export { injectedRtkApi as techfestApi };
 export type AliveJobAliveGetApiResponse =
-  /** status 200 Successful Response */ any;
+  /** status 200 Successful Response */ JobAliveResponse;
 export type AliveJobAliveGetApiArg = void;
 export type GetJobsJobJobsGetApiResponse =
   /** status 200 Successful Response */ JobSchema[];
@@ -50,9 +85,30 @@ export type GetJobsJobJobsGetApiArg = void;
 export type GetEmploymentTypesJobEmploymentTypesGetApiResponse =
   /** status 200 Successful Response */ EnumType[];
 export type GetEmploymentTypesJobEmploymentTypesGetApiArg = void;
+export type ApplyToJobJobJobsJobIdApplyPostApiResponse =
+  /** status 201 Successful Response */ JobApplicationSchema;
+export type ApplyToJobJobJobsJobIdApplyPostApiArg = {
+  jobId: number;
+};
+export type GetMyApplicationsJobApplicationsGetApiResponse =
+  /** status 200 Successful Response */ JobApplicationSchema[];
+export type GetMyApplicationsJobApplicationsGetApiArg = void;
 export type AliveAdminJobAliveGetApiResponse =
-  /** status 200 Successful Response */ any;
+  /** status 200 Successful Response */ AdminJobAliveResponse;
 export type AliveAdminJobAliveGetApiArg = void;
+export type DecideApplicationAdminJobApplicationsUserIdJobIdPatchApiResponse =
+  /** status 200 Successful Response */ AdminJobApplicationSchema;
+export type DecideApplicationAdminJobApplicationsUserIdJobIdPatchApiArg = {
+  userId: number;
+  jobId: number;
+  applicationDecision: ApplicationDecision;
+};
+export type ListApplicationsAdminJobApplicationsGetApiResponse =
+  /** status 200 Successful Response */ AdminJobApplicationSchema[];
+export type ListApplicationsAdminJobApplicationsGetApiArg = void;
+export type JobAliveResponse = {
+  alive: boolean;
+};
 export type EnumType = {
   id: number;
   name: string;
@@ -78,6 +134,35 @@ export type JobSchema = {
   closingDate: string | null;
   employmentType: EnumType | null;
 };
+export type JobApplicationSchema = {
+  userId: number;
+  jobId: number;
+  timestamp: string;
+  status: boolean | null;
+  interviewDt: string | null;
+};
+export type ValidationError = {
+  loc: (string | number)[];
+  msg: string;
+  type: string;
+};
+export type HttpValidationError = {
+  detail?: ValidationError[];
+};
+export type AdminJobAliveResponse = {
+  alive: boolean;
+};
+export type AdminJobApplicationSchema = {
+  userId: number;
+  jobId: number;
+  timestamp: string;
+  status: boolean | null;
+  interviewDt: string | null;
+};
+export type ApplicationDecision = {
+  status: boolean;
+  interviewDt?: string | null;
+};
 export const {
   useAliveJobAliveGetQuery,
   useLazyAliveJobAliveGetQuery,
@@ -85,6 +170,12 @@ export const {
   useLazyGetJobsJobJobsGetQuery,
   useGetEmploymentTypesJobEmploymentTypesGetQuery,
   useLazyGetEmploymentTypesJobEmploymentTypesGetQuery,
+  useApplyToJobJobJobsJobIdApplyPostMutation,
+  useGetMyApplicationsJobApplicationsGetQuery,
+  useLazyGetMyApplicationsJobApplicationsGetQuery,
   useAliveAdminJobAliveGetQuery,
   useLazyAliveAdminJobAliveGetQuery,
+  useDecideApplicationAdminJobApplicationsUserIdJobIdPatchMutation,
+  useListApplicationsAdminJobApplicationsGetQuery,
+  useLazyListApplicationsAdminJobApplicationsGetQuery,
 } = injectedRtkApi;
