@@ -340,6 +340,20 @@ export default function App() {
 
   // Transform API jobs to frontend format
   const transformApiJobToJob = (apiJob: any): Job => {
+    // Simple skill extraction from description
+    const extractSkills = (description: string): string[] => {
+      if (!description) return [];
+      const commonSkills = [
+        'React', 'TypeScript', 'JavaScript', 'Node.js', 'Python', 'Java', 'C++', 'C#', 'Go', 'Rust',
+        'HTML', 'CSS', 'SQL', 'MongoDB', 'PostgreSQL', 'MySQL', 'Redis', 'AWS', 'Azure', 'GCP',
+        'Docker', 'Kubernetes', 'Git', 'REST', 'GraphQL', 'API', 'Microservices', 'Agile', 'Scrum'
+      ];
+      const descLower = description.toLowerCase();
+      return commonSkills.filter(skill => descLower.includes(skill.toLowerCase()));
+    };
+
+    const extractedSkills = extractSkills(apiJob.description || '');
+    
     return {
       id: apiJob.id.toString(),
       title: apiJob.title,
@@ -352,7 +366,7 @@ export default function App() {
       hireChance: Math.min(Math.max(Math.floor(Math.random() * 40) + 50, 0), 100),
       interestMatch: Math.min(Math.max(Math.floor(Math.random() * 40) + 70, 0), 100),
       postedDays: apiJob.postedAt ? Math.floor((new Date().getTime() - new Date(apiJob.postedAt).getTime()) / (1000 * 3600 * 24)) : 0,
-      skills: [], // Would need to be extracted from description or separate API
+      skills: extractedSkills,
       matchingSkills: [],
       missingSkills: [],
       requirements: [], // Would need separate API or parsing
@@ -402,10 +416,16 @@ export default function App() {
   };
 
   const filteredJobs = jobs.filter((job) => {
-    if (filters.search && !job.title.toLowerCase().includes(filters.search.toLowerCase()) &&
-        !job.company.toLowerCase().includes(filters.search.toLowerCase()) &&
-        !job.description?.toLowerCase().includes(filters.search.toLowerCase())) {
-      return false;
+    if (filters.search) {
+      const searchTerm = filters.search.toLowerCase();
+      const matchesTitle = job.title.toLowerCase().includes(searchTerm);
+      const matchesCompany = job.company.toLowerCase().includes(searchTerm);
+      const matchesDescription = job.description?.toLowerCase().includes(searchTerm);
+      const matchesSkills = job.skills.some(skill => skill.toLowerCase().includes(searchTerm));
+      
+      if (!matchesTitle && !matchesCompany && !matchesDescription && !matchesSkills) {
+        return false;
+      }
     }
     if (filters.location && !job.location.toLowerCase().includes(filters.location.toLowerCase())) {
       return false;
@@ -661,19 +681,19 @@ export default function App() {
               <div className="space-y-6">
                 <div className="grid grid-cols-3 gap-4">
                   <div className="p-4 bg-gradient-to-br from-[#FFF9E6] to-[#FFF4D4] rounded-lg">
-                    <div className="text-sm text-[#D97706] mb-1">Compatibility</div>
+                    <div className="text-sm text-[#D97706] mb-1">Match</div>
                     <div className="text-3xl font-bold text-[#D97706]">
                       {selectedJob.compatibilityScore}%
                     </div>
                   </div>
                   <div className="p-4 bg-gradient-to-br from-[#FFE4E6] to-[#FECDD3] rounded-lg">
-                    <div className="text-sm text-[#E11D48] mb-1">Hire Chance</div>
+                    <div className="text-sm text-[#E11D48] mb-1">Hire</div>
                     <div className="text-3xl font-bold text-[#E11D48]">
                       {selectedJob.hireChance}%
                     </div>
                   </div>
                   <div className="p-4 bg-gradient-to-br from-[#FFF4E6] to-[#FED7AA] rounded-lg">
-                    <div className="text-sm text-[#EA580C] mb-1">Interest Match</div>
+                    <div className="text-sm text-[#EA580C] mb-1">Interest</div>
                     <div className="text-3xl font-bold text-[#EA580C]">
                       {selectedJob.interestMatch}%
                     </div>
