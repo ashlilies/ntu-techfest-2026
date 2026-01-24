@@ -33,6 +33,7 @@ const mockJobs: Job[] = [
     description: 'We are looking for a Senior Frontend Developer to join our team. You will be working with React, TypeScript, and modern web technologies to build amazing user experiences.',
     salary: '$120k - $160k',
     type: 'Full-time',
+    url: 'https://example.com/jobs/1',
     compatibilityScore: 87,
     hireChance: 72,
     interestMatch: 90,
@@ -56,6 +57,7 @@ const mockJobs: Job[] = [
     description: 'Join our fast-growing startup as a Full Stack Engineer. You will work on both frontend and backend technologies including Node.js, React, and cloud services.',
     salary: '$100k - $140k',
     type: 'Remote',
+    url: 'https://example.com/jobs/2',
     compatibilityScore: 92,
     hireChance: 85,
     interestMatch: 95,
@@ -82,6 +84,7 @@ const mockJobs: Job[] = [
     location: 'New York, NY',
     salary: '$90k - $120k',
     type: 'Hybrid',
+    url: 'https://example.com/jobs/3',
     compatibilityScore: 68,
     hireChance: 55,
     interestMatch: 78,
@@ -110,6 +113,7 @@ const mockJobs: Job[] = [
     location: 'Austin, TX',
     salary: '$110k - $150k',
     type: 'Full-time',
+    url: 'https://example.com/jobs/4',
     compatibilityScore: 78,
     hireChance: 80,
     interestMatch: 65,
@@ -332,6 +336,7 @@ export default function App() {
       salaryLower: apiJob.salaryLower,
       salaryUpper: apiJob.salaryUpper,
       type: apiJob.employmentType?.name || 'Full-time',
+      url: apiJob.url,
       compatibilityScore: Math.floor(Math.random() * 40) + 60, // Mock for now
       hireChance: Math.floor(Math.random() * 40) + 50, // Mock for now
       interestMatch: Math.floor(Math.random() * 40) + 70, // Mock for now
@@ -845,7 +850,15 @@ export default function App() {
                   </div>
                 )}
 
-                <button className="w-full py-3 bg-gradient-to-r from-[#FFD93D] to-[#FF6B9D] text-white rounded-lg hover:shadow-lg transition-all duration-300 font-semibold">
+                <button 
+                  onClick={() => {
+                    if (selectedJob.url) {
+                      window.open(selectedJob.url, '_blank', 'noopener,noreferrer');
+                    }
+                  }}
+                  className="w-full py-3 bg-gradient-to-r from-[#FFD93D] to-[#FF6B9D] text-white rounded-lg hover:shadow-lg transition-all duration-300 font-semibold"
+                  disabled={!selectedJob.url}
+                >
                   Apply Now
                 </button>
               </div>

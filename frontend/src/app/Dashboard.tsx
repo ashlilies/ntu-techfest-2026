@@ -36,6 +36,7 @@ const mockJobs: Job[] = [
     salaryLower: 10000,
     salaryUpper: 13333,
     type: 'Full-time',
+    url: 'https://example.com/jobs/1',
     compatibilityScore: 87,
     hireChance: 72,
     interestMatch: 90,
@@ -61,6 +62,7 @@ const mockJobs: Job[] = [
     salaryLower: 8333,
     salaryUpper: 11667,
     type: 'Remote',
+    url: 'https://example.com/jobs/2',
     compatibilityScore: 92,
     hireChance: 85,
     interestMatch: 95,
@@ -89,6 +91,7 @@ const mockJobs: Job[] = [
     salaryLower: 7500,
     salaryUpper: 10000,
     type: 'Hybrid',
+    url: 'https://example.com/jobs/3',
     compatibilityScore: 68,
     hireChance: 55,
     interestMatch: 78,
@@ -119,6 +122,7 @@ const mockJobs: Job[] = [
     salaryLower: 9167,
     salaryUpper: 12500,
     type: 'Full-time',
+    url: 'https://example.com/jobs/4',
     compatibilityScore: 78,
     hireChance: 80,
     interestMatch: 65,
@@ -774,6 +778,7 @@ export default function App() {
       salaryLower: salaryLower,
       salaryUpper: salaryUpper,
       type: apiJob.employmentType?.name || 'Full-time',
+      url: apiJob.url,
       compatibilityScore: matchScores[apiJob.id]?.matchScore || Math.min(Math.max(Math.floor(Math.random() * 40) + 60, 0), 100),
       hireChance: matchScores[apiJob.id]?.hireScore || Math.min(Math.max(Math.floor(Math.random() * 40) + 50, 0), 100),
       interestMatch: matchScores[apiJob.id]?.interestScore || Math.min(Math.max(Math.floor(Math.random() * 40) + 70, 0), 100),
@@ -1480,7 +1485,15 @@ export default function App() {
                   </div>
                 )}
 
-                <button className="w-full py-3 bg-gradient-to-r from-[#FFD93D] to-[#FF6B9D] text-white rounded-lg hover:shadow-lg transition-all duration-300 font-semibold">
+                <button 
+                  onClick={() => {
+                    if (selectedJob.url) {
+                      window.open(selectedJob.url, '_blank', 'noopener,noreferrer');
+                    }
+                  }}
+                  className="w-full py-3 bg-gradient-to-r from-[#FFD93D] to-[#FF6B9D] text-white rounded-lg hover:shadow-lg transition-all duration-300 font-semibold"
+                  disabled={!selectedJob.url}
+                >
                   Apply Now
                 </button>
               </div>

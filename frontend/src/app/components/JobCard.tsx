@@ -18,6 +18,7 @@ export interface Job {
   salaryLower: number;
   salaryUpper: number;
   type: string;
+  url?: string;
   compatibilityScore: number;
   hireChance: number;
   interestMatch: number;
