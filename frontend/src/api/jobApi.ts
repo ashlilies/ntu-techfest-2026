@@ -47,6 +47,13 @@ const injectedRtkApi = api
         query: () => ({ url: `/job/applications` }),
         providesTags: ["Job Management"],
       }),
+      getResumeInfoJobResumeGet: build.query<
+        GetResumeInfoJobResumeGetApiResponse,
+        GetResumeInfoJobResumeGetApiArg
+      >({
+        query: () => ({ url: `/job/resume` }),
+        providesTags: ["Job Management"],
+      }),
       uploadResumeJobResumePost: build.mutation<
         UploadResumeJobResumePostApiResponse,
         UploadResumeJobResumePostApiArg
@@ -57,6 +64,13 @@ const injectedRtkApi = api
           body: queryArg.bodyUploadResumeJobResumePost,
         }),
         invalidatesTags: ["Job Management"],
+      }),
+      downloadResumeJobResumeDownloadGet: build.query<
+        DownloadResumeJobResumeDownloadGetApiResponse,
+        DownloadResumeJobResumeDownloadGetApiArg
+      >({
+        query: () => ({ url: `/job/resume/download` }),
+        providesTags: ["Job Management"],
       }),
       matchResumeToJobJobJobsJobIdMatchPost: build.mutation<
         MatchResumeToJobJobJobsJobIdMatchPostApiResponse,
@@ -114,11 +128,17 @@ export type ApplyToJobJobJobsJobIdApplyPostApiArg = {
 export type GetMyApplicationsJobApplicationsGetApiResponse =
   /** status 200 Successful Response */ JobApplicationSchema[];
 export type GetMyApplicationsJobApplicationsGetApiArg = void;
+export type GetResumeInfoJobResumeGetApiResponse =
+  /** status 200 Successful Response */ JobResumeInfoResponse;
+export type GetResumeInfoJobResumeGetApiArg = void;
 export type UploadResumeJobResumePostApiResponse =
   /** status 201 Successful Response */ JobResumeUploadResponse;
 export type UploadResumeJobResumePostApiArg = {
   bodyUploadResumeJobResumePost: BodyUploadResumeJobResumePost;
 };
+export type DownloadResumeJobResumeDownloadGetApiResponse =
+  /** status 200 Successful Response */ JobResumeDownloadResponse;
+export type DownloadResumeJobResumeDownloadGetApiArg = void;
 export type MatchResumeToJobJobJobsJobIdMatchPostApiResponse =
   /** status 200 Successful Response */ JobMatchResponse;
 export type MatchResumeToJobJobJobsJobIdMatchPostApiArg = {
@@ -187,13 +207,24 @@ export type ValidationError = {
 export type HttpValidationError = {
   detail?: ValidationError[];
 };
+export type JobResumeInfoResponse = {
+  filename: string;
+  storedPath: string;
+  uploadedAt: string;
+};
 export type JobResumeUploadResponse = {
   resumeId: string;
   filename: string;
   storedPath: string;
+  uploadedAt: string;
 };
 export type BodyUploadResumeJobResumePost = {
   resume: Blob;
+};
+export type JobResumeDownloadResponse = {
+  filename: string;
+  storedPath: string;
+  uploadedAt: string;
 };
 export type JobMatchResponse = {
   jobId: number;
@@ -226,7 +257,11 @@ export const {
   useApplyToJobJobJobsJobIdApplyPostMutation,
   useGetMyApplicationsJobApplicationsGetQuery,
   useLazyGetMyApplicationsJobApplicationsGetQuery,
+  useGetResumeInfoJobResumeGetQuery,
+  useLazyGetResumeInfoJobResumeGetQuery,
   useUploadResumeJobResumePostMutation,
+  useDownloadResumeJobResumeDownloadGetQuery,
+  useLazyDownloadResumeJobResumeDownloadGetQuery,
   useMatchResumeToJobJobJobsJobIdMatchPostMutation,
   useAliveAdminJobAliveGetQuery,
   useLazyAliveAdminJobAliveGetQuery,

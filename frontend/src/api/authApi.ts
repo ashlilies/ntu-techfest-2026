@@ -10,39 +10,11 @@ const injectedRtkApi = api
         LoginAuthTokenPostApiResponse,
         LoginAuthTokenPostApiArg
       >({
-        query: (queryArg) => {
-          const formBody = new URLSearchParams();
-          const {
-            grant_type,
-            username,
-            password,
-            scope,
-            client_id,
-            client_secret,
-          } = queryArg.bodyLoginAuthTokenPost;
-
-          formBody.set("grant_type", grant_type);
-          formBody.set("username", username);
-          formBody.set("password", password);
-          if (scope) {
-            formBody.set("scope", scope);
-          }
-          if (client_id) {
-            formBody.set("client_id", client_id);
-          }
-          if (client_secret) {
-            formBody.set("client_secret", client_secret);
-          }
-
-          return {
-            url: `/auth/token`,
-            method: "POST",
-            headers: {
-              "Content-Type": "application/x-www-form-urlencoded",
-            },
-            body: formBody,
-          };
-        },
+        query: (queryArg) => ({
+          url: `/auth/token`,
+          method: "POST",
+          body: queryArg.bodyLoginAuthTokenPost,
+        }),
         invalidatesTags: ["Authentication"],
       }),
       refreshTokenAuthRefreshPost: build.mutation<
