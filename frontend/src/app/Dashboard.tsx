@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { useDispatch } from 'react-redux';
+import { useNavigate } from 'react-router-dom';
 import { JobCard, Job, JobRequirement } from '@/app/components/JobCard';
 import { ProgressTracker, ApplicationStage } from '@/app/components/ProgressTracker';
 import { YourProfile, Experience, SoftSkill, TechnicalSkill, Education, FinalYearProject } from '@/app/components/YourProfile';
@@ -9,7 +11,8 @@ import { CalendarView, CalendarEvent } from '@/app/components/CalendarView';
 import { VennDiagram } from '@/app/components/VennDiagram';
 import { TimeToEmployability } from '@/app/components/TimeToEmployability';
 import { useGetJobsJobJobsGetQuery, useGetEmploymentTypesJobEmploymentTypesGetQuery } from '@/api/jobApi';
-import { Map, User, LayoutDashboard, UserCircle, BookOpen, Calendar as CalendarIcon, TrendingUp } from 'lucide-react';
+import { Map, User, LayoutDashboard, UserCircle, BookOpen, Calendar as CalendarIcon, TrendingUp, LogOut } from 'lucide-react';
+import { logout } from '@/store/authSlice';
 
 // Mock data with updated structure
 const mockRequirements: JobRequirement[] = [
@@ -252,7 +255,14 @@ const mockCalendarEvents: CalendarEvent[] = [
 ];
 
 export default function App() {
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<'dashboard' | 'profile' | 'resources' | 'calendar' | 'analysis'>('dashboard');
+
+  const handleLogout = () => {
+    dispatch(logout());
+    navigate('/login');
+  };
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
   const [showTimeToEmployability, setShowTimeToEmployability] = useState(false);
   const [selectedResourceJob, setSelectedResourceJob] = useState<Job | null>(null);
@@ -463,6 +473,13 @@ export default function App() {
                 <span className="text-sm font-medium text-gray-700">Profile Strength:</span>
                 <span className="text-sm font-bold text-[#F59E0B]">85%</span>
               </div>
+              <button
+                onClick={handleLogout}
+                className="p-2 hover:bg-gray-100 rounded-lg transition-colors relative"
+                title="Logout"
+              >
+                <LogOut className="w-5 h-5 text-gray-700" />
+              </button>
               <button className="p-2 hover:bg-gray-100 rounded-lg transition-colors relative">
                 <User className="w-5 h-5 text-gray-700" />
               </button>
