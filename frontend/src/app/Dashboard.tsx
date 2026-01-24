@@ -8,8 +8,8 @@ import { ResourcesPanel, Resource } from '@/app/components/ResourcesPanel';
 import { StatusUpdates, StatusUpdate } from '@/app/components/StatusUpdates';
 import { SearchFilters, FilterOptions } from '@/app/components/SearchFilters';
 import { CalendarView, CalendarEvent } from '@/app/components/CalendarView';
-import { VennDiagram } from '@/app/components/VennDiagram';
 import { TimeToEmployability } from '@/app/components/TimeToEmployability';
+import { SkillsTree, SkillNode } from '@/app/components/SkillsTree';
 import { useGetJobsJobJobsGetQuery, useGetEmploymentTypesJobEmploymentTypesGetQuery } from '@/api/jobApi';
 import { Map, User, LayoutDashboard, UserCircle, BookOpen, Calendar as CalendarIcon, TrendingUp, LogOut } from 'lucide-react';
 import { logout } from '@/store/authSlice';
@@ -176,6 +176,189 @@ const mockResources: Resource[] = [
     url: '#',
     skillCovered: 'A11y',
   },
+  {
+    id: '5',
+    type: 'course',
+    title: 'The Complete JavaScript Course 2024',
+    provider: 'Udemy',
+    duration: '68',
+    relevanceScore: 98,
+    url: '#',
+    skillCovered: 'JavaScript',
+  },
+  {
+    id: '6',
+    type: 'course',
+    title: 'React - The Complete Guide',
+    provider: 'Udemy',
+    duration: '48',
+    relevanceScore: 96,
+    url: '#',
+    skillCovered: 'React',
+  },
+  {
+    id: '7',
+    type: 'course',
+    title: 'Node.js, Express, MongoDB & More',
+    provider: 'Udemy',
+    duration: '35',
+    relevanceScore: 94,
+    url: '#',
+    skillCovered: 'Node.js',
+  },
+  {
+    id: '8',
+    type: 'course',
+    title: 'Python for Everybody',
+    provider: 'Coursera',
+    duration: '20',
+    relevanceScore: 92,
+    url: '#',
+    skillCovered: 'Python',
+  },
+  {
+    id: '9',
+    type: 'course',
+    title: 'SQL for Data Science',
+    provider: 'Coursera',
+    duration: '12',
+    relevanceScore: 90,
+    url: '#',
+    skillCovered: 'Database',
+  },
+  {
+    id: '10',
+    type: 'course',
+    title: 'Git Complete: The Definitive Guide',
+    provider: 'Udemy',
+    duration: '8',
+    relevanceScore: 88,
+    url: '#',
+    skillCovered: 'Git',
+  },
+  {
+    id: '11',
+    type: 'course',
+    title: 'JavaScript Testing with Jest',
+    provider: 'Udemy',
+    duration: '6',
+    relevanceScore: 85,
+    url: '#',
+    skillCovered: 'Testing',
+  },
+  {
+    id: '12',
+    type: 'course',
+    title: 'Docker & Kubernetes: The Complete Guide',
+    provider: 'Udemy',
+    duration: '25',
+    relevanceScore: 87,
+    url: '#',
+    skillCovered: 'Deployment',
+  },
+  {
+    id: '13',
+    type: 'course',
+    title: 'Algorithms and Data Structures in JavaScript',
+    provider: 'Udemy',
+    duration: '15',
+    relevanceScore: 89,
+    url: '#',
+    skillCovered: 'Algorithms',
+  },
+  {
+    id: '14',
+    type: 'course',
+    title: 'HTML and CSS for Beginners',
+    provider: 'freeCodeCamp',
+    duration: '10',
+    relevanceScore: 95,
+    url: '#',
+    skillCovered: 'HTML',
+  },
+];
+
+const mockSkillsTree: SkillNode[] = [
+  {
+    id: 'html-css',
+    name: 'HTML & CSS',
+    level: 'beginner',
+    prerequisites: [],
+    description: 'Fundamental web technologies for creating web pages',
+    completed: true,
+  },
+  {
+    id: 'javascript',
+    name: 'JavaScript',
+    level: 'beginner',
+    prerequisites: ['html-css'],
+    description: 'Programming language for web development',
+    completed: true,
+  },
+  {
+    id: 'git',
+    name: 'Git Version Control',
+    level: 'beginner',
+    prerequisites: [],
+    description: 'Version control system for tracking code changes',
+    completed: true,
+  },
+  {
+    id: 'react',
+    name: 'React',
+    level: 'intermediate',
+    prerequisites: ['javascript'],
+    description: 'JavaScript library for building user interfaces',
+    completed: true,
+  },
+  {
+    id: 'nodejs',
+    name: 'Node.js',
+    level: 'intermediate',
+    prerequisites: ['javascript'],
+    description: 'JavaScript runtime for server-side development',
+    completed: false,
+  },
+  {
+    id: 'python',
+    name: 'Python',
+    level: 'intermediate',
+    prerequisites: [],
+    description: 'High-level programming language for various applications',
+    completed: false,
+  },
+  {
+    id: 'database',
+    name: 'Database Design',
+    level: 'intermediate',
+    prerequisites: ['nodejs', 'python'],
+    description: 'Designing and managing databases (SQL/NoSQL)',
+    completed: false,
+  },
+  {
+    id: 'testing',
+    name: 'Testing & TDD',
+    level: 'intermediate',
+    prerequisites: ['javascript', 'python'],
+    description: 'Writing tests and test-driven development practices',
+    completed: false,
+  },
+  {
+    id: 'deployment',
+    name: 'Deployment & DevOps',
+    level: 'advanced',
+    prerequisites: ['git', 'nodejs'],
+    description: 'Deploying applications and DevOps practices',
+    completed: false,
+  },
+  {
+    id: 'algorithms',
+    name: 'Algorithms & Data Structures',
+    level: 'advanced',
+    prerequisites: ['javascript', 'python'],
+    description: 'Fundamental computer science concepts',
+    completed: false,
+  },
 ];
 
 const mockUpdates: StatusUpdate[] = [
@@ -266,6 +449,10 @@ export default function App() {
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
   const [showTimeToEmployability, setShowTimeToEmployability] = useState(false);
   const [selectedResourceJob, setSelectedResourceJob] = useState<Job | null>(null);
+
+  // Skills tree state
+  const [skills, setSkills] = useState<SkillNode[]>(mockSkillsTree);
+  const [selectedSkill, setSelectedSkill] = useState<SkillNode | null>(null);
 
   // Profile state
   const [experiences, setExperiences] = useState<Experience[]>([
@@ -472,6 +659,21 @@ export default function App() {
     setShowTimeToEmployability(true);
   };
 
+  const handleSkillClick = (skill: SkillNode) => {
+    setSelectedSkill(skill);
+    setActiveTab('resources');
+  };
+
+  const handleToggleSkillComplete = (skillId: string) => {
+    setSkills(prevSkills =>
+      prevSkills.map(skill =>
+        skill.id === skillId
+          ? { ...skill, completed: !skill.completed }
+          : skill
+      )
+    );
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#FFF9E6] via-[#FFE4E6] to-[#FFF4E6]">
       {/* Header */}
@@ -489,10 +691,13 @@ export default function App() {
             </div>
 
             <div className="flex items-center gap-4">
-              <div className="hidden md:flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#FFF9E6] to-[#FFE4E6] rounded-lg border border-[#FED7AA]">
+              <button
+                onClick={() => setActiveTab('analysis')}
+                className="hidden md:flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#FFF9E6] to-[#FFE4E6] rounded-lg border border-[#FED7AA] hover:shadow-md transition-all cursor-pointer"
+              >
                 <span className="text-sm font-medium text-gray-700">Profile Strength:</span>
                 <span className="text-sm font-bold text-[#F59E0B]">85%</span>
-              </div>
+              </button>
               <button
                 onClick={handleLogout}
                 className="p-2 hover:bg-gray-100 rounded-lg transition-colors relative"
@@ -600,6 +805,87 @@ export default function App() {
                 missingSkills={selectedResourceJob.missingSkills}
                 onBack={() => setShowTimeToEmployability(false)}
               />
+            ) : selectedSkill ? (
+              <>
+                <div className="mb-6">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h2 className="text-2xl font-bold text-gray-900 mb-2">Resources for {selectedSkill.name}</h2>
+                      <p className="text-gray-600">
+                        {selectedSkill.description}
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => setSelectedSkill(null)}
+                      className="px-4 py-2 text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors"
+                    >
+                      ← Back to Resources
+                    </button>
+                  </div>
+                </div>
+                <div className="space-y-4">
+                  {mockResources
+                    .filter(resource => {
+                      const skillName = selectedSkill!.name.toLowerCase();
+                      const resourceSkill = resource.skillCovered.toLowerCase();
+                      return resourceSkill.includes(skillName.split(' ')[0]) ||
+                             skillName.includes(resourceSkill.split(' ')[0]) ||
+                             resourceSkill.includes(skillName) ||
+                             skillName.includes(resourceSkill);
+                    })
+                    .map(resource => (
+                      <div key={resource.id} className="p-6 bg-white rounded-lg border border-gray-200 hover:shadow-md transition-shadow">
+                        <div className="flex items-start justify-between">
+                          <div className="flex-1">
+                            <h3 className="font-semibold text-gray-900 mb-2">{resource.title}</h3>
+                            <p className="text-sm text-gray-600 mb-3">by {resource.provider}</p>
+                            <div className="flex items-center gap-4 text-sm text-gray-500">
+                              <span>⏱️ {resource.duration}h</span>
+                              <span>📊 {resource.relevanceScore}% relevant</span>
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <span className={`inline-block px-3 py-1 text-xs font-medium rounded-full ${
+                              resource.type === 'course' ? 'bg-blue-100 text-blue-800' :
+                              resource.type === 'video' ? 'bg-red-100 text-red-800' :
+                              resource.type === 'certification' ? 'bg-green-100 text-green-800' :
+                              'bg-gray-100 text-gray-800'
+                            }`}>
+                              {resource.type}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="mt-4 flex gap-3">
+                          <a
+                            href={resource.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors"
+                          >
+                            Start Learning
+                          </a>
+                          <button className="px-4 py-2 border border-gray-300 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50 transition-colors">
+                            Add to Plan
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  {mockResources.filter(resource => {
+                      const skillName = selectedSkill!.name.toLowerCase();
+                      const resourceSkill = resource.skillCovered.toLowerCase();
+                      return resourceSkill.includes(skillName.split(' ')[0]) ||
+                             skillName.includes(resourceSkill.split(' ')[0]) ||
+                             resourceSkill.includes(skillName) ||
+                             skillName.includes(resourceSkill);
+                    }).length === 0 && (
+                    <div className="text-center py-12">
+                      <BookOpen className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                      <h3 className="text-lg font-medium text-gray-900 mb-2">No resources found</h3>
+                      <p className="text-gray-600">We're working on adding resources for this skill. Check back soon!</p>
+                    </div>
+                  )}
+                </div>
+              </>
             ) : (
               <>
                 <div className="mb-6">
@@ -644,12 +930,16 @@ export default function App() {
         {activeTab === 'analysis' && (
           <div className="max-w-6xl mx-auto">
             <div className="mb-6">
-              <h2 className="text-2xl font-bold text-gray-900 mb-2">Job Opportunity Analysis</h2>
+              <h2 className="text-2xl font-bold text-gray-900 mb-2">Software Engineer Career Flowchart</h2>
               <p className="text-gray-600">
-                Visualize your best opportunities based on compatibility and hiring chances
+                Follow your learning journey from basic skills (left) to advanced skills (right). Click skills to explore resources.
               </p>
             </div>
-            <VennDiagram jobs={jobs} onSelectJob={setSelectedJob} />
+            <SkillsTree
+              skills={skills}
+              onSkillClick={handleSkillClick}
+              onToggleComplete={handleToggleSkillComplete}
+            />
           </div>
         )}
       </main>
