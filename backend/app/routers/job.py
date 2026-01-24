@@ -1,14 +1,19 @@
 # Jobs API
 import datetime
+import os
+import uuid
+from pathlib import Path
 from typing import List
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from PyPDF2 import PdfReader
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
 from backend.app.config import get_db
 from backend.app.models import Application, EmploymentType, Job, User
 from backend.app.services.auth import get_current_user
+from backend.app.services.oai import get_match_percentage
 from backend.app.utils.base_model import BaseModel
 
 router = APIRouter()
@@ -61,6 +66,25 @@ class JobApplicationSchema(BaseModel):
     timestamp: datetime.datetime
     status: bool | None
     interview_dt: datetime.datetime | None
+
+class JobMatchResponse(BaseModel):
+    job_id: int
+    match_percentage: float
+
+class JobResumeUploadResponse(BaseModel):
+    resume_id: str
+    filename: str
+    stored_path: str
+
+def _extract_resume_text(path: Path) -> str:
+    if path.suffix.lower() == ".pdf":
+        with path.open("rb") as f:
+            reader = PdfReader(f)
+            chunks = []
+            for page in reader.pages:
+                chunks.append(page.extract_text() or "")
+        return "\n".join(chunks).strip()
+    return path.read_text(encoding="utf-8", errors="ignore").strip()
 
 @router.get("/alive", response_model=JobAliveResponse)
 def alive() -> JobAliveResponse:
@@ -132,3 +156,72 @@ def get_my_applications(
         .order_by(Application.timestamp.desc())
     ).all()
     return data
+
+@router.post("/resume", response_model=JobResumeUploadResponse, status_code=201)
+def upload_resume(
+    resume: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Upload a resume for the current user.
+    """
+    base_dir = Path(__file__).resolve().parents[1] / "upload"
+    safe_name = os.path.basename(resume.filename or "resume.txt")
+    resume_id = str(uuid.uuid4())
+    user_dir = base_dir / str(current_user.id) / resume_id
+    user_dir.mkdir(parents=True, exist_ok=True)
+    target_path = user_dir / safe_name
+
+    with target_path.open("wb") as f:
+        content = resume.file.read()
+        if not content:
+            raise HTTPException(status_code=400, detail="Resume file is empty")
+        f.write(content)
+
+    stored_rel = target_path.relative_to(base_dir)
+    return JobResumeUploadResponse(
+        resume_id=resume_id,
+        filename=safe_name,
+        stored_path=str(stored_rel),
+    )
+
+@router.post("/jobs/{job_id}/match", response_model=JobMatchResponse)
+def match_resume_to_job(
+    job_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Match the latest uploaded resume against a job description.
+    """
+    job = db.scalars(select(Job).where(Job.id == job_id)).one_or_none()
+    if job is None:
+        raise HTTPException(status_code=404, detail="Job not found")
+
+    base_dir = Path(__file__).resolve().parents[1] / "upload"
+    user_dir = base_dir / str(current_user.id)
+    if not user_dir.exists():
+        raise HTTPException(status_code=404, detail="Resume not found")
+
+    resume_path = None
+    latest_mtime = -1.0
+    for path in user_dir.rglob("*"):
+        if path.is_file():
+            mtime = path.stat().st_mtime
+            if mtime > latest_mtime:
+                latest_mtime = mtime
+                resume_path = path
+
+    if resume_path is None:
+        raise HTTPException(status_code=404, detail="Resume not found")
+
+    resume_text = _extract_resume_text(resume_path)
+    if not resume_text:
+        raise HTTPException(status_code=400, detail="Resume content is empty")
+
+    try:
+        match_percentage = get_match_percentage(resume_text, job.description)
+    except ValueError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    return JobMatchResponse(job_id=job_id, match_percentage=match_percentage)
