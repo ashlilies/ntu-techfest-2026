@@ -76,7 +76,10 @@ class JobApplicationSchema(BaseModel):
 
 class JobMatchResponse(BaseModel):
     job_id: int
-    match_percentage: float
+    match_score: int
+    hire_score: int
+    interest_score: int
+    timestamp: datetime.datetime
 
 class JobResumeUploadResponse(BaseModel):
     resume_id: str
@@ -243,6 +246,26 @@ def match_resume_to_job(
     if job is None:
         raise HTTPException(status_code=404, detail="Job not found")
 
+    scoring = db.scalars(
+        select(UserJobScoring).where(
+            UserJobScoring.user_id == current_user.id,
+            UserJobScoring.job_id == job_id,
+        )
+    ).one_or_none()
+    now = datetime.datetime.now(datetime.timezone.utc)
+    if scoring is not None:
+        scored_at = scoring.timestamp
+        if scored_at.tzinfo is None:
+            scored_at = scored_at.replace(tzinfo=datetime.timezone.utc)
+        if now - scored_at < datetime.timedelta(hours=1):
+            return JobMatchResponse(
+                job_id=job_id,
+                match_score=scoring.match_score,
+                hire_score=scoring.hire_score,
+                interest_score=scoring.interest_score,
+                timestamp=scoring.timestamp,
+            )
+
     base_dir = Path(__file__).resolve().parents[1] / "upload"
     user_dir = base_dir / str(current_user.id)
     if not user_dir.exists():
@@ -263,20 +286,6 @@ def match_resume_to_job(
     resume_text = _extract_resume_text(resume_path)
     if not resume_text:
         raise HTTPException(status_code=400, detail="Resume content is empty")
-
-    scoring = db.scalars(
-        select(UserJobScoring).where(
-            UserJobScoring.user_id == current_user.id,
-            UserJobScoring.job_id == job_id,
-        )
-    ).one_or_none()
-    now = datetime.datetime.now(datetime.timezone.utc)
-    if scoring is not None:
-        scored_at = scoring.timestamp
-        if scored_at.tzinfo is None:
-            scored_at = scored_at.replace(tzinfo=datetime.timezone.utc)
-        if now - scored_at < datetime.timedelta(hours=1):
-            return JobMatchResponse(job_id=job_id, match_percentage=scoring.match_score)
 
     try:
         scores = get_job_scores(resume_text, job.description)
@@ -300,4 +309,10 @@ def match_resume_to_job(
         scoring.timestamp = now
 
     db.commit()
-    return JobMatchResponse(job_id=job_id, match_percentage=scoring.match_score)
+    return JobMatchResponse(
+        job_id=job_id,
+        match_score=scoring.match_score,
+        hire_score=scoring.hire_score,
+        interest_score=scoring.interest_score,
+        timestamp=scoring.timestamp,
+    )

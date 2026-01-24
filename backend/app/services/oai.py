@@ -1,3 +1,4 @@
+import json
 import re
 
 from openai import OpenAI
@@ -59,6 +60,22 @@ def get_job_scores(resume_text: str, job_description: str) -> dict:
         input=prompt,
     )
     raw = response.output_text.strip()
+    try:
+        parsed = json.loads(raw)
+    except json.JSONDecodeError:
+        parsed = None
+    if isinstance(parsed, dict):
+        values = {
+            "match_score": parsed.get("match_score"),
+            "hire_score": parsed.get("hire_score"),
+            "interest_score": parsed.get("interest_score"),
+        }
+        if all(val is not None for val in values.values()):
+            for key in values:
+                values[key] = int(float(values[key]))
+            for key in values:
+                values[key] = max(0, min(100, values[key]))
+            return values
     values = {
         "match_score": None,
         "hire_score": None,
