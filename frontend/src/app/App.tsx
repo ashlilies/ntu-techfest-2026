@@ -1,0 +1,680 @@
+import { useState } from 'react';
+import { JobCard, Job, JobRequirement } from '@/app/components/JobCard';
+import { ProgressTracker, ApplicationStage } from '@/app/components/ProgressTracker';
+import { YourProfile, Experience, SoftSkill, TechnicalSkill, Education, FinalYearProject } from '@/app/components/YourProfile';
+import { ResourcesPanel, Resource } from '@/app/components/ResourcesPanel';
+import { StatusUpdates, StatusUpdate } from '@/app/components/StatusUpdates';
+import { SearchFilters, FilterOptions } from '@/app/components/SearchFilters';
+import { CalendarView, CalendarEvent } from '@/app/components/CalendarView';
+import { VennDiagram } from '@/app/components/VennDiagram';
+import { TimeToEmployability } from '@/app/components/TimeToEmployability';
+import { Map, User, LayoutDashboard, UserCircle, BookOpen, Calendar as CalendarIcon, TrendingUp } from 'lucide-react';
+
+// Mock data with updated structure
+const mockRequirements: JobRequirement[] = [
+  { skill: 'React', level: 'required', yearsExperience: 3, userHasIt: true },
+  { skill: 'TypeScript', level: 'required', yearsExperience: 2, userHasIt: true },
+  { skill: 'Node.js', level: 'required', yearsExperience: 2, userHasIt: true },
+  { skill: 'GraphQL', level: 'required', yearsExperience: 1, userHasIt: false },
+  { skill: 'AWS', level: 'preferred', userHasIt: false },
+  { skill: 'Docker', level: 'preferred', userHasIt: false },
+];
+
+const mockJobs: Job[] = [
+  {
+    id: '1',
+    title: 'Senior Frontend Developer',
+    company: 'TechCorp Inc.',
+    location: 'San Francisco, CA',
+    salary: '$120k - $160k',
+    type: 'Full-time',
+    compatibilityScore: 87,
+    hireChance: 72,
+    interestMatch: 90,
+    postedDays: 3,
+    skills: ['React', 'TypeScript', 'Node.js', 'GraphQL', 'AWS'],
+    matchingSkills: ['React', 'TypeScript', 'Node.js'],
+    missingSkills: ['GraphQL', 'AWS'],
+    requirements: mockRequirements,
+    deadline: 'Jan 30',
+    hiringManager: {
+      name: 'Sarah Johnson',
+      title: 'Engineering Manager',
+      linkedin: 'https://linkedin.com',
+    },
+  },
+  {
+    id: '2',
+    title: 'Full Stack Engineer',
+    company: 'StartupXYZ',
+    location: 'Remote',
+    salary: '$100k - $140k',
+    type: 'Remote',
+    compatibilityScore: 92,
+    hireChance: 85,
+    interestMatch: 95,
+    postedDays: 1,
+    skills: ['React', 'Python', 'PostgreSQL', 'Docker'],
+    matchingSkills: ['React', 'Python', 'PostgreSQL', 'Docker'],
+    missingSkills: [],
+    requirements: [
+      { skill: 'React', level: 'required', yearsExperience: 2, userHasIt: true },
+      { skill: 'Python', level: 'required', yearsExperience: 3, userHasIt: true },
+      { skill: 'PostgreSQL', level: 'required', yearsExperience: 2, userHasIt: true },
+      { skill: 'Docker', level: 'preferred', userHasIt: true },
+    ],
+    hiringManager: {
+      name: 'Mike Chen',
+      title: 'CTO',
+      linkedin: 'https://linkedin.com',
+    },
+  },
+  {
+    id: '3',
+    title: 'UI/UX Engineer',
+    company: 'DesignHub',
+    location: 'New York, NY',
+    salary: '$90k - $120k',
+    type: 'Hybrid',
+    compatibilityScore: 68,
+    hireChance: 55,
+    interestMatch: 78,
+    postedDays: 7,
+    skills: ['React', 'Figma', 'CSS', 'Animation', 'A11y'],
+    matchingSkills: ['React', 'CSS'],
+    missingSkills: ['Figma', 'Animation', 'A11y'],
+    requirements: [
+      { skill: 'React', level: 'required', yearsExperience: 2, userHasIt: true },
+      { skill: 'Figma', level: 'required', yearsExperience: 2, userHasIt: false },
+      { skill: 'CSS/Tailwind', level: 'required', yearsExperience: 3, userHasIt: true },
+      { skill: 'Animation Libraries', level: 'preferred', userHasIt: false },
+      { skill: 'Accessibility', level: 'required', userHasIt: false },
+    ],
+    deadline: 'Feb 5',
+    hiringManager: {
+      name: 'Emma Davis',
+      title: 'Head of Design',
+      linkedin: 'https://linkedin.com',
+    },
+  },
+  {
+    id: '4',
+    title: 'Backend Developer',
+    company: 'DataFlow Systems',
+    location: 'Austin, TX',
+    salary: '$110k - $150k',
+    type: 'Full-time',
+    compatibilityScore: 78,
+    hireChance: 80,
+    interestMatch: 65,
+    postedDays: 5,
+    skills: ['Python', 'Django', 'PostgreSQL', 'Redis', 'Kubernetes'],
+    matchingSkills: ['Python', 'PostgreSQL'],
+    missingSkills: ['Django', 'Redis', 'Kubernetes'],
+    requirements: [
+      { skill: 'Python', level: 'required', yearsExperience: 4, userHasIt: true },
+      { skill: 'Django/FastAPI', level: 'required', yearsExperience: 3, userHasIt: false },
+      { skill: 'PostgreSQL', level: 'required', yearsExperience: 2, userHasIt: true },
+      { skill: 'Redis', level: 'preferred', userHasIt: false },
+      { skill: 'Kubernetes', level: 'preferred', userHasIt: false },
+    ],
+  },
+];
+
+const mockStages: ApplicationStage[] = [
+  { id: '1', name: 'Applied', status: 'completed', date: 'Jan 20' },
+  { id: '2', name: 'Screening', status: 'completed', date: 'Jan 21' },
+  { id: '3', name: 'Interview', status: 'active', date: 'Jan 24' },
+  { id: '4', name: 'Assessment', status: 'pending' },
+  { id: '5', name: 'Offer', status: 'pending' },
+];
+
+const mockResources: Resource[] = [
+  {
+    id: '1',
+    type: 'course',
+    title: 'GraphQL Fundamentals',
+    provider: 'Udemy',
+    duration: '8',
+    relevanceScore: 95,
+    url: '#',
+    skillCovered: 'GraphQL',
+  },
+  {
+    id: '2',
+    type: 'certification',
+    title: 'AWS Certified Developer',
+    provider: 'Amazon Web Services',
+    duration: '40',
+    relevanceScore: 88,
+    url: '#',
+    skillCovered: 'AWS',
+  },
+  {
+    id: '3',
+    type: 'video',
+    title: 'Figma for Developers',
+    provider: 'YouTube',
+    duration: '2',
+    relevanceScore: 76,
+    url: '#',
+    skillCovered: 'Figma',
+  },
+  {
+    id: '4',
+    type: 'article',
+    title: 'Web Accessibility Best Practices',
+    provider: 'MDN Web Docs',
+    duration: '1',
+    relevanceScore: 82,
+    url: '#',
+    skillCovered: 'A11y',
+  },
+];
+
+const mockUpdates: StatusUpdate[] = [
+  {
+    id: '1',
+    type: 'achievement',
+    title: 'Profile Strength Increased!',
+    message: 'Your profile is now 85% complete. Add certifications to reach 100%.',
+    timestamp: '2 hours ago',
+    read: false,
+    applicationStatus: undefined,
+  },
+  {
+    id: '2',
+    type: 'success',
+    title: 'Application Viewed',
+    message: 'TechCorp Inc. viewed your application for Senior Frontend Developer.',
+    timestamp: '5 hours ago',
+    read: false,
+    applicationStatus: 'under_review',
+  },
+  {
+    id: '3',
+    type: 'info',
+    title: 'Interview Scheduled',
+    message: 'StartupXYZ scheduled an interview for Full Stack Engineer position.',
+    timestamp: '1 day ago',
+    read: false,
+    applicationStatus: 'interview_1',
+  },
+  {
+    id: '4',
+    type: 'warning',
+    title: 'Skill Gap Detected',
+    message: 'Consider learning GraphQL to improve your match for 5 saved jobs.',
+    timestamp: '2 days ago',
+    read: true,
+  },
+];
+
+const mockCalendarEvents: CalendarEvent[] = [
+  {
+    id: '1',
+    type: 'application',
+    jobTitle: 'Senior Frontend Developer',
+    company: 'TechCorp',
+    date: new Date(2026, 0, 20),
+    status: 'Under Review',
+  },
+  {
+    id: '2',
+    type: 'interview',
+    jobTitle: 'Full Stack Engineer',
+    company: 'StartupXYZ',
+    date: new Date(2026, 0, 27),
+    time: '2:00 PM',
+    interviewType: 'video',
+  },
+  {
+    id: '3',
+    type: 'deadline',
+    jobTitle: 'UI/UX Engineer',
+    company: 'DesignHub',
+    date: new Date(2026, 1, 5),
+  },
+  {
+    id: '4',
+    type: 'interview',
+    jobTitle: 'Senior Frontend Developer',
+    company: 'TechCorp',
+    date: new Date(2026, 0, 24),
+    time: '10:00 AM',
+    interviewType: 'video',
+  },
+];
+
+export default function App() {
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'profile' | 'resources' | 'calendar' | 'analysis'>('dashboard');
+  const [selectedJob, setSelectedJob] = useState<Job | null>(null);
+  const [showTimeToEmployability, setShowTimeToEmployability] = useState(false);
+  const [selectedResourceJob, setSelectedResourceJob] = useState<Job | null>(null);
+
+  // Profile state
+  const [experiences, setExperiences] = useState<Experience[]>([
+    {
+      id: '1',
+      title: 'Frontend Developer',
+      company: 'Tech Solutions Inc.',
+      startDate: '2022-01',
+      endDate: '2024-12',
+      current: false,
+      description: 'Built responsive web applications using React and TypeScript. Led the migration from JavaScript to TypeScript, improving code quality by 40%.',
+    },
+  ]);
+
+  const [softSkills, setSoftSkills] = useState<SoftSkill[]>([
+    {
+      id: '1',
+      skill: 'Team Leadership',
+      example: 'Led a team of 4 developers during a critical product launch, coordinating sprints and ensuring on-time delivery.',
+    },
+  ]);
+
+  const [technicalSkills, setTechnicalSkills] = useState<TechnicalSkill[]>([
+    {
+      id: '1',
+      skill: 'React',
+      proficiency: 'advanced',
+      proofType: 'github',
+      proofUrl: 'https://github.com/username/react-projects',
+    },
+    {
+      id: '2',
+      skill: 'TypeScript',
+      proficiency: 'advanced',
+      proofType: 'github',
+      proofUrl: 'https://github.com/username/typescript-projects',
+    },
+  ]);
+
+  const [education, setEducation] = useState<Education[]>([
+    {
+      id: '1',
+      degree: 'Bachelor of Computer Science',
+      institution: 'State University',
+      startYear: '2018',
+      endYear: '2022',
+      gpa: '3.8',
+    },
+  ]);
+
+  const [additionalDetails, setAdditionalDetails] = useState<string>('');
+  const [finalYearProject, setFinalYearProject] = useState<FinalYearProject | undefined>(undefined);
+
+  const [updates, setUpdates] = useState<StatusUpdate[]>(mockUpdates);
+  const [filters, setFilters] = useState<FilterOptions>({
+    search: '',
+    location: '',
+    jobType: '',
+    salaryRange: '',
+    minCompatibility: 0,
+    minHireChance: 0,
+    minInterestMatch: 0,
+    experienceLevel: '',
+    companySize: '',
+    remote: '',
+    postedWithin: '',
+  });
+
+  const handleProfileUpdate = (updateData: any) => {
+    switch (updateData.type) {
+      case 'add_experience':
+        setExperiences([...experiences, updateData.data]);
+        break;
+      case 'remove_experience':
+        setExperiences(experiences.filter(e => e.id !== updateData.id));
+        break;
+      case 'add_soft_skill':
+        setSoftSkills([...softSkills, updateData.data]);
+        break;
+      case 'remove_soft_skill':
+        setSoftSkills(softSkills.filter(s => s.id !== updateData.id));
+        break;
+      case 'add_tech_skill':
+        setTechnicalSkills([...technicalSkills, updateData.data]);
+        break;
+      case 'remove_tech_skill':
+        setTechnicalSkills(technicalSkills.filter(s => s.id !== updateData.id));
+        break;
+      case 'add_education':
+        setEducation([...education, updateData.data]);
+        break;
+      case 'remove_education':
+        setEducation(education.filter(e => e.id !== updateData.id));
+        break;
+      case 'update_additional':
+        setAdditionalDetails(updateData.data);
+        break;
+      case 'update_project':
+        setFinalYearProject(updateData.data);
+        break;
+    }
+  };
+
+  const handleMarkAsRead = (id: string) => {
+    setUpdates(updates.map((u) => (u.id === id ? { ...u, read: true } : u)));
+  };
+
+  const filteredJobs = mockJobs.filter((job) => {
+    if (filters.search && !job.title.toLowerCase().includes(filters.search.toLowerCase()) &&
+        !job.company.toLowerCase().includes(filters.search.toLowerCase())) {
+      return false;
+    }
+    if (filters.location && !job.location.toLowerCase().includes(filters.location.toLowerCase())) {
+      return false;
+    }
+    if (filters.jobType && job.type.toLowerCase() !== filters.jobType.toLowerCase()) {
+      return false;
+    }
+    if (filters.minCompatibility && job.compatibilityScore < filters.minCompatibility) {
+      return false;
+    }
+    if (filters.minHireChance && job.hireChance < filters.minHireChance) {
+      return false;
+    }
+    if (filters.minInterestMatch && job.interestMatch < filters.minInterestMatch) {
+      return false;
+    }
+    return true;
+  });
+
+  const NavButton = ({ 
+    tab, 
+    icon: Icon, 
+    label 
+  }: { 
+    tab: typeof activeTab; 
+    icon: React.ElementType; 
+    label: string 
+  }) => (
+    <button
+      onClick={() => setActiveTab(tab)}
+      className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all duration-300 ${
+        activeTab === tab
+          ? 'bg-gradient-to-r from-[#FFD93D] to-[#FF6B9D] text-white shadow-md'
+          : 'text-gray-600 hover:bg-gray-100'
+      }`}
+    >
+      <Icon className="w-4 h-4" />
+      <span className="font-medium">{label}</span>
+    </button>
+  );
+
+  const handleResourceSelect = (job: Job) => {
+    setSelectedResourceJob(job);
+    setShowTimeToEmployability(true);
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-[#FFF9E6] via-[#FFE4E6] to-[#FFF4E6]">
+      {/* Header */}
+      <header className="bg-white border-b border-gray-200 sticky top-0 z-50 shadow-sm">
+        <div className="max-w-7xl mx-auto px-6 py-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-gradient-to-br from-[#FFD93D] to-[#FF6B9D] rounded-lg flex items-center justify-center shadow-md">
+                <Map className="w-6 h-6 text-white" />
+              </div>
+              <div>
+                <h1 className="text-xl font-bold text-gray-900">CareerAtlas</h1>
+                <p className="text-xs text-[#F59E0B] font-medium">Map your future!</p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-4">
+              <div className="hidden md:flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#FFF9E6] to-[#FFE4E6] rounded-lg border border-[#FED7AA]">
+                <span className="text-sm font-medium text-gray-700">Profile Strength:</span>
+                <span className="text-sm font-bold text-[#F59E0B]">85%</span>
+              </div>
+              <button className="p-2 hover:bg-gray-100 rounded-lg transition-colors relative">
+                <User className="w-5 h-5 text-gray-700" />
+              </button>
+            </div>
+          </div>
+
+          {/* Navigation */}
+          <nav className="flex gap-2 mt-4 overflow-x-auto pb-2">
+            <NavButton tab="dashboard" icon={LayoutDashboard} label="Dashboard" />
+            <NavButton tab="profile" icon={UserCircle} label="Your Profile" />
+            <NavButton tab="resources" icon={BookOpen} label="Resources" />
+            <NavButton tab="calendar" icon={CalendarIcon} label="Calendar" />
+            <NavButton tab="analysis" icon={TrendingUp} label="Analysis" />
+          </nav>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="max-w-7xl mx-auto px-6 py-8">
+        {activeTab === 'dashboard' && (
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Left Column - Jobs */}
+            <div className="lg:col-span-2 space-y-6">
+              <SearchFilters filters={filters} onFilterChange={setFilters} />
+              
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-xl font-semibold text-gray-900">
+                    Recommended Jobs ({filteredJobs.length})
+                  </h2>
+                  <select className="px-3 py-1.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-[#FFD93D] focus:border-transparent outline-none">
+                    <option>Best Match</option>
+                    <option>Highest Salary</option>
+                    <option>Most Recent</option>
+                    <option>Highest Hire Chance</option>
+                  </select>
+                </div>
+                
+                {filteredJobs.map((job) => (
+                  <JobCard
+                    key={job.id}
+                    job={job}
+                    onViewDetails={setSelectedJob}
+                  />
+                ))}
+              </div>
+            </div>
+
+            {/* Right Column - Progress & Updates */}
+            <div className="space-y-6">
+              <ProgressTracker stages={mockStages} />
+              <StatusUpdates updates={updates} onMarkAsRead={handleMarkAsRead} />
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'profile' && (
+          <div className="max-w-4xl mx-auto">
+            <div className="mb-6">
+              <h2 className="text-2xl font-bold text-gray-900 mb-2">Your Profile</h2>
+              <p className="text-gray-600">
+                Build your comprehensive profile to get personalized job matches
+              </p>
+            </div>
+            <YourProfile
+              experiences={experiences}
+              softSkills={softSkills}
+              technicalSkills={technicalSkills}
+              education={education}
+              additionalDetails={additionalDetails}
+              finalYearProject={finalYearProject}
+              onUpdate={handleProfileUpdate}
+            />
+          </div>
+        )}
+
+        {activeTab === 'resources' && (
+          <div className="max-w-4xl mx-auto">
+            {showTimeToEmployability && selectedResourceJob ? (
+              <TimeToEmployability
+                job={{
+                  title: selectedResourceJob.title,
+                  company: selectedResourceJob.company,
+                  hireChance: selectedResourceJob.hireChance,
+                }}
+                resources={mockResources}
+                missingSkills={selectedResourceJob.missingSkills}
+                onBack={() => setShowTimeToEmployability(false)}
+              />
+            ) : (
+              <>
+                <div className="mb-6">
+                  <h2 className="text-2xl font-bold text-gray-900 mb-2">Learning Resources</h2>
+                  <p className="text-gray-600">
+                    Bridge your skill gaps with curated resources. Select a resource to see your time to employability.
+                  </p>
+                </div>
+                <div className="space-y-6">
+                  {mockJobs.filter(j => j.missingSkills.length > 0).map(job => (
+                    <div key={job.id}>
+                      <div className="mb-4 p-4 bg-white rounded-lg border border-gray-200">
+                        <h3 className="font-semibold text-gray-900 mb-1">{job.title} at {job.company}</h3>
+                        <p className="text-sm text-gray-600 mb-3">
+                          Complete these resources to improve your hire chance from {job.hireChance}% to ~{Math.min(95, job.hireChance + job.missingSkills.length * 8)}%
+                        </p>
+                        <button
+                          onClick={() => handleResourceSelect(job)}
+                          className="text-sm text-[#F59E0B] hover:text-[#D97706] font-medium"
+                        >
+                          View Time to Employability →
+                        </button>
+                      </div>
+                      <ResourcesPanel
+                        resources={mockResources.filter(r => job.missingSkills.includes(r.skillCovered))}
+                        missingSkills={job.missingSkills}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        )}
+
+        {activeTab === 'calendar' && (
+          <div className="max-w-5xl mx-auto">
+            <CalendarView events={mockCalendarEvents} />
+          </div>
+        )}
+
+        {activeTab === 'analysis' && (
+          <div className="max-w-6xl mx-auto">
+            <div className="mb-6">
+              <h2 className="text-2xl font-bold text-gray-900 mb-2">Job Opportunity Analysis</h2>
+              <p className="text-gray-600">
+                Visualize your best opportunities based on compatibility and hiring chances
+              </p>
+            </div>
+            <VennDiagram jobs={mockJobs} onSelectJob={setSelectedJob} />
+          </div>
+        )}
+      </main>
+
+      {/* Job Details Modal */}
+      {selectedJob && (
+        <div
+          className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50"
+          onClick={() => setSelectedJob(null)}
+        >
+          <div
+            className="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="p-8">
+              <div className="flex items-start justify-between mb-6">
+                <div>
+                  <h2 className="text-2xl font-bold text-gray-900 mb-2">{selectedJob.title}</h2>
+                  <p className="text-lg text-gray-600">{selectedJob.company}</p>
+                </div>
+                <button
+                  onClick={() => setSelectedJob(null)}
+                  className="p-2 hover:bg-gray-100 rounded-lg transition-colors text-xl font-bold text-gray-400"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <div className="space-y-6">
+                <div className="grid grid-cols-3 gap-4">
+                  <div className="p-4 bg-gradient-to-br from-[#FFF9E6] to-[#FFF4D4] rounded-lg">
+                    <div className="text-sm text-[#D97706] mb-1">Compatibility</div>
+                    <div className="text-3xl font-bold text-[#D97706]">
+                      {selectedJob.compatibilityScore}%
+                    </div>
+                  </div>
+                  <div className="p-4 bg-gradient-to-br from-[#FFE4E6] to-[#FECDD3] rounded-lg">
+                    <div className="text-sm text-[#E11D48] mb-1">Hire Chance</div>
+                    <div className="text-3xl font-bold text-[#E11D48]">
+                      {selectedJob.hireChance}%
+                    </div>
+                  </div>
+                  <div className="p-4 bg-gradient-to-br from-[#FFF4E6] to-[#FED7AA] rounded-lg">
+                    <div className="text-sm text-[#EA580C] mb-1">Interest Match</div>
+                    <div className="text-3xl font-bold text-[#EA580C]">
+                      {selectedJob.interestMatch}%
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <h3 className="font-semibold text-gray-900 mb-3">Exact Requirements</h3>
+                  <div className="space-y-2">
+                    {selectedJob.requirements.map((req, idx) => (
+                      <div key={idx} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                        <div className="flex items-center gap-3">
+                          <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
+                            req.userHasIt ? 'bg-green-500' : 'bg-red-500'
+                          }`}>
+                            {req.userHasIt ? '✓' : '✗'}
+                          </div>
+                          <div>
+                            <p className="font-medium text-gray-900">{req.skill}</p>
+                            {req.yearsExperience && (
+                              <p className="text-sm text-gray-500">{req.yearsExperience}+ years experience</p>
+                            )}
+                          </div>
+                        </div>
+                        <span className={`px-3 py-1 rounded-full text-xs font-medium ${
+                          req.level === 'required' 
+                            ? 'bg-red-100 text-red-700' 
+                            : 'bg-blue-100 text-blue-700'
+                        }`}>
+                          {req.level}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <h3 className="font-semibold text-gray-900 mb-3">Job Details</h3>
+                  <div className="space-y-2 text-gray-700 bg-gray-50 p-4 rounded-lg">
+                    <p>📍 Location: {selectedJob.location}</p>
+                    <p>💼 Type: {selectedJob.type}</p>
+                    <p>💰 Salary: {selectedJob.salary}</p>
+                    <p>📅 Posted: {selectedJob.postedDays} days ago</p>
+                    {selectedJob.deadline && <p>⏰ Deadline: {selectedJob.deadline}</p>}
+                  </div>
+                </div>
+
+                {selectedJob.hiringManager && (
+                  <div className="p-4 bg-gradient-to-r from-[#FFF9E6] to-[#FFE4E6] rounded-lg border border-[#FED7AA]">
+                    <h3 className="font-semibold text-gray-900 mb-2">Hiring Manager</h3>
+                    <p className="text-gray-900 font-medium">{selectedJob.hiringManager.name}</p>
+                    <p className="text-sm text-gray-600">{selectedJob.hiringManager.title}</p>
+                  </div>
+                )}
+
+                <button className="w-full py-3 bg-gradient-to-r from-[#FFD93D] to-[#FF6B9D] text-white rounded-lg hover:shadow-lg transition-all duration-300 font-semibold">
+                  Apply Now
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
