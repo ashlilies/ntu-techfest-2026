@@ -5,6 +5,7 @@ load_dotenv(verbose=True)
 from contextlib import asynccontextmanager
 import threading
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from backend.app.config.periodic_cleanup import periodic_cleanup
 from backend.app.routers import auth
 from backend.app.routers import job
@@ -24,6 +25,14 @@ app = FastAPI(
     description="Job Searching App API",
     version="0.9",
     lifespan=lifespan
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 app.include_router(auth.router, prefix="/auth", tags=["Authentication"])
