@@ -32,7 +32,9 @@ const mockJobs: Job[] = [
     company: 'TechCorp Inc.',
     location: 'San Francisco, CA',
     description: 'We are looking for a Senior Frontend Developer to join our team. You will be working with React, TypeScript, and modern web technologies to build amazing user experiences.',
-    salary: '$120k - $160k',
+    salary: '$10,000 - $13,333/month',
+    salaryLower: 10000,
+    salaryUpper: 13333,
     type: 'Full-time',
     compatibilityScore: 87,
     hireChance: 72,
@@ -55,7 +57,9 @@ const mockJobs: Job[] = [
     company: 'StartupXYZ',
     location: 'Remote',
     description: 'Join our fast-growing startup as a Full Stack Engineer. You will work on both frontend and backend technologies including Node.js, React, and cloud services.',
-    salary: '$100k - $140k',
+    salary: '$8,333 - $11,667/month',
+    salaryLower: 8333,
+    salaryUpper: 11667,
     type: 'Remote',
     compatibilityScore: 92,
     hireChance: 85,
@@ -81,7 +85,9 @@ const mockJobs: Job[] = [
     title: 'UI/UX Engineer',
     company: 'DesignHub',
     location: 'New York, NY',
-    salary: '$90k - $120k',
+    salary: '$7,500 - $10,000/month',
+    salaryLower: 7500,
+    salaryUpper: 10000,
     type: 'Hybrid',
     compatibilityScore: 68,
     hireChance: 55,
@@ -109,7 +115,9 @@ const mockJobs: Job[] = [
     title: 'Backend Developer',
     company: 'DataFlow Systems',
     location: 'Austin, TX',
-    salary: '$110k - $150k',
+    salary: '$9,167 - $12,500/month',
+    salaryLower: 9167,
+    salaryUpper: 12500,
     type: 'Full-time',
     compatibilityScore: 78,
     hireChance: 80,
@@ -751,13 +759,18 @@ export default function App() {
     const extractedSkills = extractSkills(apiJob.description || '');
     const parsedRequirements = parseRequirements(apiJob.jobRequirements || []);
     
+    const monthlySalaryLower = Math.round(apiJob.salaryLower / 12);
+    const monthlySalaryUpper = Math.round(apiJob.salaryUpper / 12);
+    
     return {
       id: apiJob.id.toString(),
       title: apiJob.title,
       company: apiJob.company,
       location: apiJob.location,
       description: apiJob.description,
-      salary: apiJob.salaryDesc || `$${apiJob.salaryLower} - $${apiJob.salaryUpper}`,
+      salary: `$${monthlySalaryLower.toLocaleString()} - $${monthlySalaryUpper.toLocaleString()}/month`,
+      salaryLower: monthlySalaryLower,
+      salaryUpper: monthlySalaryUpper,
       type: apiJob.employmentType?.name || 'Full-time',
       compatibilityScore: matchScores[apiJob.id]?.matchScore || Math.min(Math.max(Math.floor(Math.random() * 40) + 60, 0), 100),
       hireChance: matchScores[apiJob.id]?.hireScore || Math.min(Math.max(Math.floor(Math.random() * 40) + 50, 0), 100),
@@ -868,6 +881,23 @@ export default function App() {
     }
     if (filters.minInterestMatch && job.interestMatch < filters.minInterestMatch) {
       return false;
+    }
+    if (filters.salaryRange) {
+      const parseSalaryRange = (range: string) => {
+        if (range.includes('+')) {
+          const min = parseInt(range.replace('k+', '')) * 1000;
+          return { min, max: Infinity };
+        } else {
+          const [minStr, maxStr] = range.split('-');
+          const min = parseInt(minStr.replace('k', '')) * 1000;
+          const max = parseInt(maxStr.replace('k', '')) * 1000;
+          return { min, max };
+        }
+      };
+      const { min, max } = parseSalaryRange(filters.salaryRange);
+      if (!(job.salaryLower <= max && job.salaryUpper >= min)) {
+        return false;
+      }
     }
     return true;
   });

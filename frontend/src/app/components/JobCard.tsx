@@ -15,6 +15,8 @@ export interface Job {
   location: string;
   description?: string;
   salary: string;
+  salaryLower: number;
+  salaryUpper: number;
   type: string;
   compatibilityScore: number;
   hireChance: number;
