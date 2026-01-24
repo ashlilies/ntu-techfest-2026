@@ -5,6 +5,7 @@ import { JobCard, Job, JobRequirement } from '@/app/components/JobCard';
 import { ProgressTracker, ApplicationStage } from '@/app/components/ProgressTracker';
 import { YourProfile, Experience, SoftSkill, TechnicalSkill, Education, FinalYearProject } from '@/app/components/YourProfile';
 import { ResourcesPanel, Resource } from '@/app/components/ResourcesPanel';
+import { mockResources, skillResourceMap } from '@/app/data/resources';
 import { StatusUpdates, StatusUpdate } from '@/app/components/StatusUpdates';
 import { SearchFilters, FilterOptions } from '@/app/components/SearchFilters';
 import { CalendarView, CalendarEvent } from '@/app/components/CalendarView';
@@ -135,148 +136,7 @@ const mockStages: ApplicationStage[] = [
   { id: '5', name: 'Offer', status: 'pending' },
 ];
 
-const mockResources: Resource[] = [
-  {
-    id: '1',
-    type: 'course',
-    title: 'GraphQL Fundamentals',
-    provider: 'Udemy',
-    duration: '8',
-    relevanceScore: 95,
-    url: '#',
-    skillCovered: 'GraphQL',
-  },
-  {
-    id: '2',
-    type: 'certification',
-    title: 'AWS Certified Developer',
-    provider: 'Amazon Web Services',
-    duration: '40',
-    relevanceScore: 88,
-    url: '#',
-    skillCovered: 'AWS',
-  },
-  {
-    id: '3',
-    type: 'video',
-    title: 'Figma for Developers',
-    provider: 'YouTube',
-    duration: '2',
-    relevanceScore: 76,
-    url: '#',
-    skillCovered: 'Figma',
-  },
-  {
-    id: '4',
-    type: 'article',
-    title: 'Web Accessibility Best Practices',
-    provider: 'MDN Web Docs',
-    duration: '1',
-    relevanceScore: 82,
-    url: '#',
-    skillCovered: 'A11y',
-  },
-  {
-    id: '5',
-    type: 'course',
-    title: 'The Complete JavaScript Course 2024',
-    provider: 'Udemy',
-    duration: '68',
-    relevanceScore: 98,
-    url: '#',
-    skillCovered: 'JavaScript',
-  },
-  {
-    id: '6',
-    type: 'course',
-    title: 'React - The Complete Guide',
-    provider: 'Udemy',
-    duration: '48',
-    relevanceScore: 96,
-    url: '#',
-    skillCovered: 'React',
-  },
-  {
-    id: '7',
-    type: 'course',
-    title: 'Node.js, Express, MongoDB & More',
-    provider: 'Udemy',
-    duration: '35',
-    relevanceScore: 94,
-    url: '#',
-    skillCovered: 'Node.js',
-  },
-  {
-    id: '8',
-    type: 'course',
-    title: 'Python for Everybody',
-    provider: 'Coursera',
-    duration: '20',
-    relevanceScore: 92,
-    url: '#',
-    skillCovered: 'Python',
-  },
-  {
-    id: '9',
-    type: 'course',
-    title: 'SQL for Data Science',
-    provider: 'Coursera',
-    duration: '12',
-    relevanceScore: 90,
-    url: '#',
-    skillCovered: 'Database',
-  },
-  {
-    id: '10',
-    type: 'course',
-    title: 'Git Complete: The Definitive Guide',
-    provider: 'Udemy',
-    duration: '8',
-    relevanceScore: 88,
-    url: '#',
-    skillCovered: 'Git',
-  },
-  {
-    id: '11',
-    type: 'course',
-    title: 'JavaScript Testing with Jest',
-    provider: 'Udemy',
-    duration: '6',
-    relevanceScore: 85,
-    url: '#',
-    skillCovered: 'Testing',
-  },
-  {
-    id: '12',
-    type: 'course',
-    title: 'Docker & Kubernetes: The Complete Guide',
-    provider: 'Udemy',
-    duration: '25',
-    relevanceScore: 87,
-    url: '#',
-    skillCovered: 'Deployment',
-  },
-  {
-    id: '13',
-    type: 'course',
-    title: 'Algorithms and Data Structures in JavaScript',
-    provider: 'Udemy',
-    duration: '15',
-    relevanceScore: 89,
-    url: '#',
-    skillCovered: 'Algorithms',
-  },
-  {
-    id: '14',
-    type: 'course',
-    title: 'HTML and CSS for Beginners',
-    provider: 'freeCodeCamp',
-    duration: '10',
-    relevanceScore: 95,
-    url: '#',
-    skillCovered: 'HTML',
-  },
-];
+// use shared mockResources from data file
 
 const mockSkillsTree: SkillNode[] = [
   {
@@ -399,6 +259,9 @@ const mockUpdates: StatusUpdate[] = [
   },
 ];
 
+// Map skill node ids to resource keywords (resource.skillCovered values)
+
+
 const mockCalendarEvents: CalendarEvent[] = [
   {
     id: '1',
@@ -453,6 +316,7 @@ export default function App() {
   // Skills tree state
   const [skills, setSkills] = useState<SkillNode[]>(mockSkillsTree);
   const [selectedSkill, setSelectedSkill] = useState<SkillNode | null>(null);
+  const [resourceFilterKeywords, setResourceFilterKeywords] = useState<string[] | null>(null);
 
   // Profile state
   const [experiences, setExperiences] = useState<Experience[]>([
@@ -749,8 +613,11 @@ export default function App() {
   };
 
   const handleSkillClick = (skill: SkillNode) => {
-    setSelectedSkill(skill);
-    setActiveTab('resources');
+  setSelectedSkill(skill);
+  // derive resource keywords from mapping, fallback to skill name
+  const keywords = skillResourceMap[skill.id] || [skill.name];
+  setResourceFilterKeywords(keywords.map(k => k.toLowerCase()));
+  setActiveTab('resources');
   };
 
   const handleToggleSkillComplete = (skillId: string) => {
@@ -915,6 +782,10 @@ export default function App() {
                 <div className="space-y-4">
                   {mockResources
                     .filter(resource => {
+                      // if explicit keywords provided use them
+                      if (resourceFilterKeywords && resourceFilterKeywords.length > 0) {
+                        return resourceFilterKeywords.some(kw => resource.skillCovered.toLowerCase().includes(kw) || kw.includes(resource.skillCovered.toLowerCase()));
+                      }
                       const skillName = selectedSkill!.name.toLowerCase();
                       const resourceSkill = resource.skillCovered.toLowerCase();
                       return resourceSkill.includes(skillName.split(' ')[0]) ||
@@ -960,6 +831,9 @@ export default function App() {
                       </div>
                     ))}
                   {mockResources.filter(resource => {
+                      if (resourceFilterKeywords && resourceFilterKeywords.length > 0) {
+                        return resourceFilterKeywords.some(kw => resource.skillCovered.toLowerCase().includes(kw) || kw.includes(resource.skillCovered.toLowerCase()));
+                      }
                       const skillName = selectedSkill!.name.toLowerCase();
                       const resourceSkill = resource.skillCovered.toLowerCase();
                       return resourceSkill.includes(skillName.split(' ')[0]) ||
