@@ -151,13 +151,6 @@ export function JobCard({ job, onViewDetails }: JobCardProps) {
                   {req.yearsExperience && ` (${req.yearsExperience}+ yrs)`}
                 </span>
               </div>
-              <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
-                req.level === 'required' 
-                  ? 'bg-red-100 text-red-700' 
-                  : 'bg-blue-100 text-blue-700'
-              }`}>
-                {req.level}
-              </span>
             </div>
           ))}
           {job.requirements.length > 4 && (

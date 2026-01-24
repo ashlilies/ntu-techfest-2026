@@ -819,13 +819,6 @@ export default function App() {
                             )}
                           </div>
                         </div>
-                        <span className={`px-3 py-1 rounded-full text-xs font-medium ${
-                          req.level === 'required' 
-                            ? 'bg-red-100 text-red-700' 
-                            : 'bg-blue-100 text-blue-700'
-                        }`}>
-                          {req.level}
-                        </span>
                       </div>
                     ))}
                   </div>

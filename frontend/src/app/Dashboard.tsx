@@ -702,7 +702,7 @@ export default function App() {
       return commonSkills.filter(skill => descLower.includes(skill.toLowerCase()));
     };
 
-    // Parse job requirements from API descriptions
+    // Parse job requirements from API descriptions - keep exact text without reformatting
     const parseRequirements = (jobRequirements: any[]): JobRequirement[] => {
       if (!jobRequirements || !Array.isArray(jobRequirements)) return [];
 
@@ -710,34 +710,8 @@ export default function App() {
         const description = req.description || '';
         const descLower = description.toLowerCase();
 
-        // Extract skill name from the description itself
-        // Look for common skill patterns and extract the actual skill mentioned
-        let skill = description.trim();
-
-        // Remove common prefixes and suffixes to get the core skill
-        skill = skill.replace(/^(experience with|knowledge of|proficiency in|strong|solid|expertise in|skills in|background in)\s+/i, '');
-        skill = skill.replace(/\s+(is required|is preferred|experience|knowledge|proficiency|expertise|skills?|background).*$/i, '');
-        skill = skill.replace(/\s*\d+\s*(years?|yrs?)\s*(of\s*)?(experience|exp)?.*$/i, '');
-        skill = skill.replace(/^(required|preferred|must have|nice to have)\s*:\s*/i, '');
-        skill = skill.replace(/\s*-\s*(required|preferred|essential|desirable).*$/i, '');
-
-        // Clean up extra whitespace and punctuation
-        skill = skill.trim().replace(/[.,;:!?]+$/, '');
-
-        // If skill is still too long or generic, try to extract key terms
-        if (skill.length > 50 || skill.toLowerCase().includes('experience')) {
-          // Look for specific technologies or skills
-          const techMatches = description.match(/\b(React|TypeScript|JavaScript|Node\.js|Python|Java|C\+\+|C#|Go|Rust|HTML|CSS|SQL|MongoDB|PostgreSQL|MySQL|Redis|AWS|Azure|GCP|Docker|Kubernetes|Git|REST|GraphQL|API|Microservices|Agile|Scrum)\b/gi);
-          if (techMatches && techMatches.length > 0) {
-            skill = techMatches[0]; // Take the first match
-          }
-        }
-
-        // If we still don't have a good skill name, use the first meaningful word
-        if (!skill || skill.length < 2) {
-          const words = description.split(/\s+/).filter(word => word.length > 2);
-          skill = words.length > 0 ? words[0] : 'General Skills';
-        }
+        // Use the exact description as the skill name - don't reformat
+        const skill = description.trim();
 
         // Determine level (required vs preferred)
         const level: 'required' | 'preferred' = descLower.includes('required') || descLower.includes('must') || descLower.includes('essential') ? 'required' : 'preferred';
@@ -1454,13 +1428,6 @@ export default function App() {
                             )}
                           </div>
                         </div>
-                        <span className={`px-3 py-1 rounded-full text-xs font-medium ${
-                          req.level === 'required' 
-                            ? 'bg-red-100 text-red-700' 
-                            : 'bg-blue-100 text-blue-700'
-                        }`}>
-                          {req.level}
-                        </span>
                       </div>
                     ))}
                   </div>
