@@ -16,6 +16,13 @@ const injectedRtkApi = api
         query: () => ({ url: `/job/alive` }),
         providesTags: ["Job Management"],
       }),
+      getJobsJobJobsGet: build.query<
+        GetJobsJobJobsGetApiResponse,
+        GetJobsJobJobsGetApiArg
+      >({
+        query: () => ({ url: `/job/jobs` }),
+        providesTags: ["Job Management"],
+      }),
       aliveAdminJobAliveGet: build.query<
         AliveAdminJobAliveGetApiResponse,
         AliveAdminJobAliveGetApiArg
@@ -30,12 +37,42 @@ export { injectedRtkApi as techfestApi };
 export type AliveJobAliveGetApiResponse =
   /** status 200 Successful Response */ any;
 export type AliveJobAliveGetApiArg = void;
+export type GetJobsJobJobsGetApiResponse =
+  /** status 200 Successful Response */ JobSchema[];
+export type GetJobsJobJobsGetApiArg = void;
 export type AliveAdminJobAliveGetApiResponse =
   /** status 200 Successful Response */ any;
 export type AliveAdminJobAliveGetApiArg = void;
+export type EnumType = {
+  id: number;
+  name: string;
+};
+export type JobSchema = {
+  id: number;
+  title: string;
+  company: string;
+  location: string;
+  description: string;
+  url: string;
+  salaryLower: number;
+  salaryUpper: number;
+  postedAt: string | null;
+  workplaceModelId: number | null;
+  employmentTypeId: number | null;
+  salaryDesc: string | null;
+  extJobId: string | null;
+  jobLevel: string | null;
+  experienceYears: number | null;
+  category: string | null;
+  applicationCount: number | null;
+  closingDate: string | null;
+  employmentType: EnumType | null;
+};
 export const {
   useAliveJobAliveGetQuery,
   useLazyAliveJobAliveGetQuery,
+  useGetJobsJobJobsGetQuery,
+  useLazyGetJobsJobJobsGetQuery,
   useAliveAdminJobAliveGetQuery,
   useLazyAliveAdminJobAliveGetQuery,
 } = injectedRtkApi;
