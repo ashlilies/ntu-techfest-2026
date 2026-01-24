@@ -3,11 +3,12 @@ import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Star, Send, Video,
 
 export interface CalendarEvent {
   id: string;
-  type: 'application' | 'interview' | 'deadline';
+  type: 'application' | 'deadline' | 'interview';
   jobTitle: string;
   company: string;
   date: Date;
   time?: string;
+  duration?: number; // in minutes, default 60 for interviews
   status?: string;
   interviewType?: 'phone' | 'video' | 'in-person';
 }
@@ -42,6 +43,59 @@ export function CalendarView({ events }: CalendarViewProps) {
 
   const nextMonth = () => {
     setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1));
+  };
+
+  const getStartOfWeek = (date: Date) => {
+    const d = new Date(date);
+    const day = d.getDay();
+    const diff = d.getDate() - day;
+    return new Date(d.setDate(diff));
+  };
+
+  const getWeekDays = (date: Date) => {
+    const startOfWeek = getStartOfWeek(date);
+    const days = [];
+    for (let i = 0; i < 7; i++) {
+      const day = new Date(startOfWeek);
+      day.setDate(startOfWeek.getDate() + i);
+      days.push(day);
+    }
+    return days;
+  };
+
+  const previousWeek = () => {
+    setCurrentDate(new Date(currentDate.getTime() - 7 * 24 * 60 * 60 * 1000));
+  };
+
+  const nextWeek = () => {
+    setCurrentDate(new Date(currentDate.getTime() + 7 * 24 * 60 * 60 * 1000));
+  };
+
+  const timeToMinutes = (time: string) => {
+    // Handle formats like "2:00 PM", "10:00 AM", "14:00"
+    const cleanTime = time.trim();
+    const [timePart, period] = cleanTime.split(' ');
+    const [hourStr, minuteStr] = timePart.split(':');
+    
+    let hours = parseInt(hourStr);
+    const minutes = parseInt(minuteStr || '0');
+    
+    // Convert 12-hour to 24-hour format
+    if (period) {
+      if (period.toUpperCase() === 'PM' && hours !== 12) hours += 12;
+      if (period.toUpperCase() === 'AM' && hours === 12) hours = 0;
+    }
+    
+    return hours * 60 + minutes;
+  };
+
+  const getCurrentTimePosition = () => {
+    const now = new Date();
+    const minutes = now.getHours() * 60 + now.getMinutes();
+    const startMinutes = 9 * 60; // 9 AM
+    const endMinutes = 18 * 60; // 6 PM
+    if (minutes < startMinutes || minutes > endMinutes) return null;
+    return ((minutes - startMinutes) / (endMinutes - startMinutes)) * 100;
   };
 
   const getEventsForDay = (day: number) => {
@@ -156,16 +210,19 @@ export function CalendarView({ events }: CalendarViewProps) {
 
         <div className="flex items-center justify-between">
           <button
-            onClick={previousMonth}
+            onClick={view === 'week' ? previousWeek : previousMonth}
             className="p-2 hover:bg-white/50 rounded-lg transition-colors"
           >
             <ChevronLeft className="w-5 h-5 text-gray-700" />
           </button>
           <h2 className="text-xl font-bold text-gray-900">
-            {monthNames[month]} {year}
+            {view === 'week' 
+              ? `${monthNames[getStartOfWeek(currentDate).getMonth()]} ${getStartOfWeek(currentDate).getFullYear()}`
+              : `${monthNames[month]} ${year}`
+            }
           </h2>
           <button
-            onClick={nextMonth}
+            onClick={view === 'week' ? nextWeek : nextMonth}
             className="p-2 hover:bg-white/50 rounded-lg transition-colors"
           >
             <ChevronRight className="w-5 h-5 text-gray-700" />
@@ -173,22 +230,127 @@ export function CalendarView({ events }: CalendarViewProps) {
         </div>
       </div>
 
-      {/* Calendar Grid */}
-      <div className="p-4">
-        {/* Day Headers */}
-        <div className="grid grid-cols-7 gap-2 mb-2">
-          {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
-            <div key={day} className="text-center font-medium text-sm text-gray-600 pb-2">
-              {day}
-            </div>
-          ))}
-        </div>
+      {/* Calendar Content */}
+      {view === 'month' ? (
+        <div className="p-4">
+          {/* Day Headers */}
+          <div className="grid grid-cols-7 gap-2 mb-2">
+            {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
+              <div key={day} className="text-center font-medium text-sm text-gray-600 pb-2">
+                {day}
+              </div>
+            ))}
+          </div>
 
-        {/* Days */}
-        <div className="grid grid-cols-7 gap-2">
-          {days}
+          {/* Days */}
+          <div className="grid grid-cols-7 gap-2">
+            {days}
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="p-4">
+          {/* Week View */}
+          <div className="flex">
+            {/* Time Column */}
+            <div className="w-16 flex-shrink-0">
+              <div className="h-12"></div> {/* Header space */}
+              {Array.from({ length: 10 }, (_, i) => {
+                const hour = i + 9; // 9 AM to 6 PM
+                return (
+                  <div key={hour} className="h-16 border-t border-gray-200 flex items-start pt-1">
+                    <span className="text-xs text-gray-500 ml-1">
+                      {hour > 12 ? `${hour - 12} PM` : hour === 12 ? '12 PM' : `${hour} AM`}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Days Columns */}
+            <div className="flex-1 grid grid-cols-7 gap-1">
+              {getWeekDays(currentDate).map((day, dayIndex) => {
+                const isToday = day.toDateString() === new Date().toDateString();
+                const dayEvents = events.filter(event => {
+                  const eventDate = new Date(event.date);
+                  return eventDate.toDateString() === day.toDateString();
+                });
+
+                return (
+                  <div key={dayIndex} className="relative">
+                    {/* Day Header */}
+                    <div className={`h-12 border border-gray-200 flex flex-col items-center justify-center text-sm font-medium ${
+                      isToday ? 'bg-gradient-to-br from-[#FFF9E6] to-[#FFE4E6] border-[#FFD93D]' : 'bg-gray-50'
+                    }`}>
+                      <div className={isToday ? 'text-[#F59E0B]' : 'text-gray-700'}>
+                        {day.toLocaleDateString('en-US', { weekday: 'short' })}
+                      </div>
+                      <div className={`text-xs ${isToday ? 'text-[#F59E0B]' : 'text-gray-500'}`}>
+                        {day.getDate()}
+                      </div>
+                    </div>
+
+                    {/* Time Slots */}
+                    <div className="relative">
+                      {Array.from({ length: 10 }, (_, hourIndex) => (
+                        <div key={hourIndex} className="h-16 border-t border-gray-100"></div>
+                      ))}
+
+                      {/* Current Time Line */}
+                      {isToday && getCurrentTimePosition() !== null && (
+                        <div 
+                          className="absolute left-0 right-0 h-0.5 bg-red-500 z-10"
+                          style={{ top: `${getCurrentTimePosition()}%` }}
+                        >
+                          <div className="absolute -left-1 -top-1 w-2 h-2 bg-red-500 rounded-full"></div>
+                        </div>
+                      )}
+
+                      {/* Events */}
+                      {dayEvents.map((event) => {
+                        if (!event.time) return null;
+                        
+                        const startMinutes = timeToMinutes(event.time);
+                        const duration = event.duration || (event.type === 'interview' ? 60 : 30);
+                        const startHour = Math.floor(startMinutes / 60);
+                        const startMinute = startMinutes % 60;
+                        
+                        // Only show events between 9 AM and 6 PM
+                        if (startHour < 9 || startHour >= 18) return null;
+                        
+                        const topPosition = ((startHour - 9) * 60 + startMinute) / (9 * 60) * 100;
+                        const height = (duration / (9 * 60)) * 100;
+                        
+                        const Icon = getEventIcon(event.type);
+                        
+                        return (
+                          <div
+                            key={event.id}
+                            className={`absolute left-1 right-1 rounded p-1 text-xs ${getEventColor(event.type)} shadow-sm border cursor-pointer hover:shadow-md transition-shadow`}
+                            style={{ 
+                              top: `${topPosition}%`, 
+                              height: `${Math.max(height, 3)}%`,
+                              minHeight: '20px'
+                            }}
+                            title={`${event.jobTitle} at ${event.company} - ${event.time}`}
+                          >
+                            <div className="flex items-start gap-1 h-full">
+                              <Icon className="w-3 h-3 flex-shrink-0 mt-0.5" />
+                              <div className="flex-1 min-w-0">
+                                <div className="font-medium truncate">{event.company}</div>
+                                <div className="text-xs opacity-75 truncate">{event.time}</div>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Legend */}
       <div className="border-t border-gray-200 p-4 bg-gray-50">

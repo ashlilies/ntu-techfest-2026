@@ -9,9 +9,10 @@ export interface ApplicationStage {
 
 interface ProgressTrackerProps {
   stages: ApplicationStage[];
+  onStageClick?: () => void;
 }
 
-export function ProgressTracker({ stages }: ProgressTrackerProps) {
+export function ProgressTracker({ stages, onStageClick }: ProgressTrackerProps) {
   const getIcon = (index: number) => {
     const icons = [FileText, Send, Users, Clock, Trophy];
     const Icon = icons[index % icons.length];
@@ -55,7 +56,10 @@ export function ProgressTracker({ stages }: ProgressTrackerProps) {
                 )}
                 
                 {/* Icon circle */}
-                <div className={`relative z-10 w-12 h-12 rounded-full flex items-center justify-center ${getStageColor(stage.status)} transition-all duration-300 shadow-md`}>
+                <div 
+                  className={`relative z-10 w-12 h-12 rounded-full flex items-center justify-center ${getStageColor(stage.status)} transition-all duration-300 shadow-md ${onStageClick ? 'cursor-pointer hover:scale-110' : ''}`}
+                  onClick={onStageClick}
+                >
                   {stage.status === 'completed' ? (
                     <Check className="w-6 h-6" />
                   ) : (
