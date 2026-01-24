@@ -7,6 +7,9 @@ const config: ConfigFile = {
   apiFile: "./src/api/emptyApi.ts",
   apiImport: "emptyApi",
   outputFiles: {
+    "./src/api/authApi.ts": {
+      filterEndpoints: [/auth/i]
+    },
     "./src/api/jobApi.ts": {
       filterEndpoints: [/job/i]
     },
