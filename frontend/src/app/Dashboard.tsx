@@ -706,6 +706,7 @@ export default function App() {
   const [selectedRole, setSelectedRole] = useState<'frontend' | 'backend' | 'fullstack' | 'general'>('frontend');
   const [skills, setSkills] = useState<SkillNode[]>(roleSkillsMap['frontend']);
   const [selectedSkill, setSelectedSkill] = useState<SkillNode | null>(null);
+  const [profileStrength, setProfileStrength] = useState<number>(85);
 
   // Profile state
   const [experiences, setExperiences] = useState<Experience[]>([
@@ -1041,18 +1042,37 @@ export default function App() {
   };
 
   const handleToggleSkillComplete = (skillId: string) => {
-    setSkills(prevSkills =>
-      prevSkills.map(skill =>
+    setSkills(prevSkills => {
+      const updatedSkills = prevSkills.map(skill =>
         skill.id === skillId
           ? { ...skill, completed: !skill.completed }
           : skill
-      )
-    );
+      );
+      
+      // Update profile strength based on skill completion
+      const completedCount = updatedSkills.filter(s => s.completed).length;
+      const totalSkills = updatedSkills.length;
+      const baseStrength = 50; // Starting strength
+      const skillBoost = (completedCount / totalSkills) * 50; // Skills can boost up to 50%
+      const newStrength = Math.round(baseStrength + skillBoost);
+      setProfileStrength(Math.min(newStrength, 100));
+      
+      return updatedSkills;
+    });
   };
 
   const handleRoleChange = (role: 'frontend' | 'backend' | 'fullstack' | 'general') => {
     setSelectedRole(role);
-    setSkills(roleSkillsMap[role]);
+    const newSkills = roleSkillsMap[role];
+    setSkills(newSkills);
+    
+    // Update profile strength based on new role's skill completion
+    const completedCount = newSkills.filter(s => s.completed).length;
+    const totalSkills = newSkills.length;
+    const baseStrength = 50; // Starting strength
+    const skillBoost = (completedCount / totalSkills) * 50; // Skills can boost up to 50%
+    const newStrength = Math.round(baseStrength + skillBoost);
+    setProfileStrength(Math.min(newStrength, 100));
   };
 
   const calculateSkillProgress = () => {
@@ -1083,7 +1103,7 @@ export default function App() {
                 className="hidden md:flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#FFF9E6] to-[#FFE4E6] rounded-lg border border-[#FED7AA] hover:shadow-md transition-all cursor-pointer"
               >
                 <span className="text-sm font-medium text-gray-700">Profile Strength:</span>
-                <span className="text-sm font-bold text-[#F59E0B]">85%</span>
+                <span className="text-sm font-bold text-[#F59E0B]">{profileStrength}%</span>
               </button>
               <button
                 onClick={handleLogout}
