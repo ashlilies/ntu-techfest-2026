@@ -30,3 +30,11 @@ https://docs.sqlalchemy.org/en/20/orm/quickstart.html
 https://fastapi.tiangolo.com/tutorial/extra-data-types/#other-data-types
 https://fastapi.tiangolo.com/tutorial/body/#import-pydantics-basemodel
 
+
+## Frontend
+
+```
+cd frontend
+npm i
+npm run dev
+```
