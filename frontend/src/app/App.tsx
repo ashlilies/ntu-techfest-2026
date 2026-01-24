@@ -9,7 +9,6 @@ import { SearchFilters, FilterOptions } from '@/app/components/SearchFilters';
 import { CalendarView, CalendarEvent } from '@/app/components/CalendarView';
 import { VennDiagram } from '@/app/components/VennDiagram';
 import { SkillsTree, SkillNode } from '@/app/components/SkillsTree';
-import { mockResources, skillResourceMap } from '@/app/data/resources';
 import { TimeToEmployability } from '@/app/components/TimeToEmployability';
 import { useGetJobsJobJobsGetQuery, useGetEmploymentTypesJobEmploymentTypesGetQuery } from '@/api/jobApi';
 import { Map, User, LayoutDashboard, UserCircle, BookOpen, Calendar as CalendarIcon, TrendingUp } from 'lucide-react';
@@ -292,6 +291,7 @@ export default function App() {
   const [skills, setSkills] = useState<SkillNode[]>(mockSkillsTree);
   const [selectedSkill, setSelectedSkill] = useState<SkillNode | null>(null);
   const [resourceFilterKeywords, setResourceFilterKeywords] = useState<string[] | null>(null);
+  const [showCuratedResources, setShowCuratedResources] = useState(true);
   const [filters, setFilters] = useState<FilterOptions>({
     search: '',
     location: '',
@@ -532,7 +532,17 @@ export default function App() {
     label: string 
   }) => (
     <button
-      onClick={() => setActiveTab(tab)}
+      onClick={() => {
+        // clear any selected-skill state when opening the Resources page
+        if (tab === 'resources') {
+          setSelectedSkill(null);
+          setResourceFilterKeywords(null);
+          setShowTimeToEmployability(false);
+          // default to curated resources when opening the Resources page
+          setShowCuratedResources(true);
+        }
+        setActiveTab(tab);
+      }}
       className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all duration-300 ${
         activeTab === tab
           ? 'bg-gradient-to-r from-[#FFD93D] to-[#FF6B9D] text-white shadow-md'
@@ -553,11 +563,20 @@ export default function App() {
     setSelectedSkill(skill);
     const keywords = skillResourceMap[skill.id] || [skill.name];
     setResourceFilterKeywords(keywords.map(k => k.toLowerCase()));
-    setActiveTab('resources');
+  setShowCuratedResources(false);
+  setActiveTab('resources');
   };
 
   const handleToggleSkillComplete = (skillId: string) => {
     setSkills(prevSkills => prevSkills.map(s => s.id === skillId ? { ...s, completed: !s.completed } : s));
+  };
+
+  const getResourcesViewType = () => {
+    if (showTimeToEmployability && selectedResourceJob) return 'timeToEmployability';
+    if (selectedSkill) return 'skillView';
+    if (showCuratedResources) return 'curated';
+    if (jobsWithMissing.length > 0) return 'jobsWithMissing';
+    return 'curated-fallback';
   };
 
   return (
@@ -681,16 +700,131 @@ export default function App() {
                 missingSkills={selectedResourceJob.missingSkills}
                 onBack={() => setShowTimeToEmployability(false)}
               />
-            ) : (
+            ) : selectedSkill ? (
               <>
                 <div className="mb-6">
-                  <h2 className="text-2xl font-bold text-gray-900 mb-2">Learning Resources</h2>
-                  <p className="text-gray-600">
-                    Bridge your skill gaps with curated resources. Select a resource to see your time to employability.
-                  </p>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h2 className="text-2xl font-bold text-gray-900 mb-2">Resources for {selectedSkill.name}</h2>
+                      <p className="text-gray-600">{selectedSkill.description}</p>
+                    </div>
+                    <button
+                      onClick={() => { setSelectedSkill(null); setResourceFilterKeywords(null); }}
+                      className="px-4 py-2 text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors"
+                    >
+                      ← Back to Resources
+                    </button>
+                  </div>
+                </div>
+                <div className="space-y-4">
+                  {mockResources
+                    .filter(resource => {
+                      if (resourceFilterKeywords && resourceFilterKeywords.length > 0) {
+                        return resourceFilterKeywords.some(kw => resource.skillCovered.toLowerCase().includes(kw) || kw.includes(resource.skillCovered.toLowerCase()));
+                      }
+                      const skillName = selectedSkill!.name.toLowerCase();
+                      const resourceSkill = resource.skillCovered.toLowerCase();
+                      return resourceSkill.includes(skillName.split(' ')[0]) ||
+                             skillName.includes(resourceSkill.split(' ')[0]) ||
+                             resourceSkill.includes(skillName) ||
+                             skillName.includes(resourceSkill);
+                    })
+                    .map(resource => (
+                      <div key={resource.id} className="p-6 bg-white rounded-lg border border-gray-200 hover:shadow-md transition-shadow">
+                        <div className="flex items-start justify-between">
+                          <div className="flex-1">
+                            <h3 className="font-semibold text-gray-900 mb-2">{resource.title}</h3>
+                            <p className="text-sm text-gray-600 mb-3">by {resource.provider}</p>
+                            <div className="flex items-center gap-4 text-sm text-gray-500">
+                              <span>⏱️ {resource.duration}h</span>
+                              <span>📊 {resource.relevanceScore}% relevant</span>
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <span className={`inline-block px-3 py-1 text-xs font-medium rounded-full ${
+                              resource.type === 'course' ? 'bg-blue-100 text-blue-800' :
+                              resource.type === 'video' ? 'bg-red-100 text-red-800' :
+                              resource.type === 'certification' ? 'bg-green-100 text-green-800' :
+                              'bg-gray-100 text-gray-800'
+                            }`}>
+                              {resource.type}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="mt-4 flex gap-3">
+                          <a
+                            href={resource.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors"
+                          >
+                            Start Learning
+                          </a>
+                          <button className="px-4 py-2 border border-gray-300 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50 transition-colors">
+                            Add to Plan
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  {mockResources.filter(resource => {
+                      if (resourceFilterKeywords && resourceFilterKeywords.length > 0) {
+                        return resourceFilterKeywords.some(kw => resource.skillCovered.toLowerCase().includes(kw) || kw.includes(resource.skillCovered.toLowerCase()));
+                      }
+                      const skillName = selectedSkill!.name.toLowerCase();
+                      const resourceSkill = resource.skillCovered.toLowerCase();
+                      return resourceSkill.includes(skillName.split(' ')[0]) ||
+                             skillName.includes(resourceSkill.split(' ')[0]) ||
+                             resourceSkill.includes(skillName) ||
+                             skillName.includes(resourceSkill);
+                    }).length === 0 && (
+                    <div>
+                      <div className="mb-4 p-4 bg-white rounded-lg border border-gray-200">
+                        <h3 className="font-semibold text-gray-900 mb-1">No mapped resources found</h3>
+                        <p className="text-sm text-gray-600 mb-3">
+                          We don't have mapped resources for this skill yet — here are curated suggestions to get started.
+                        </p>
+                      </div>
+                      <ResourcesPanel resources={mockResources} missingSkills={[]} />
+                    </div>
+                  )}
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="mb-6 flex items-center justify-between">
+                  <div>
+                    <h2 className="text-2xl font-bold text-gray-900 mb-2">Learning Resources</h2>
+                    <p className="text-gray-600">
+                      Bridge your skill gaps with curated resources. Select a resource to see your time to employability.
+                    </p>
+                  </div>
+                  <div className="ml-4">
+                    <span className="text-xs px-2 py-1 bg-blue-50 text-blue-700 rounded-md">View: {getResourcesViewType()}</span>
+                  </div>
+                  <div>
+                    <button
+                      onClick={() => { setShowCuratedResources(prev => !prev); setSelectedSkill(null); setResourceFilterKeywords(null); }}
+                      className="px-3 py-1 text-sm bg-gray-100 rounded-lg border hover:bg-gray-200"
+                    >
+                      {showCuratedResources ? 'Show Job-specific' : 'Show Curated'}
+                    </button>
+                  </div>
                 </div>
                 <div className="space-y-6">
-                  {jobsWithMissing.length > 0 ? (
+                  {showCuratedResources ? (
+                    <div>
+                      {/* Minimal quick list fallback so resources are visible even if ResourcesPanel fails */}
+                      <div className="mb-4 p-4 bg-white rounded-lg border border-gray-200">
+                        <h4 className="font-medium text-gray-900 mb-2">Quick list (curated)</h4>
+                        <div className="flex flex-wrap gap-2">
+                          {mockResources.map(r => (
+                            <span key={r.id} className="px-3 py-1 bg-gray-100 rounded-full text-sm text-gray-800">{r.title}</span>
+                          ))}
+                        </div>
+                      </div>
+                      <ResourcesPanel resources={mockResources} missingSkills={[]} />
+                    </div>
+                  ) : jobsWithMissing.length > 0 ? (
                     jobsWithMissing.map(job => (
                       <div key={job.id}>
                         <div className="mb-4 p-4 bg-white rounded-lg border border-gray-200">

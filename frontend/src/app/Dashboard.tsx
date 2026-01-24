@@ -1281,10 +1281,14 @@ export default function App() {
                              resourceSkill.includes(skillName) ||
                              skillName.includes(resourceSkill);
                     }).length === 0 && (
-                    <div className="text-center py-12">
-                      <BookOpen className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                      <h3 className="text-lg font-medium text-gray-900 mb-2">No resources found</h3>
-                      <p className="text-gray-600">We're working on adding resources for this skill. Check back soon!</p>
+                    <div>
+                      <div className="mb-4 p-4 bg-white rounded-lg border border-gray-200">
+                        <h3 className="font-semibold text-gray-900 mb-1">No mapped resources found</h3>
+                        <p className="text-sm text-gray-600 mb-3">
+                          We don't have mapped resources for this skill yet — here are curated suggestions to get started.
+                        </p>
+                      </div>
+                      <ResourcesPanel resources={mockResources} missingSkills={[]} />
                     </div>
                   )}
                 </div>
@@ -1294,8 +1298,12 @@ export default function App() {
                 <div className="mb-6">
                   <h2 className="text-2xl font-bold text-gray-900 mb-2">Learning Resources</h2>
                   <p className="text-gray-600">
-                    Bridge your skill gaps with curated resources. Select a resource to see your time to employability.
+                    Explore job-specific resources to close your missing skill gaps and boost hire chances for these roles.
                   </p>
+                </div>
+                {/* Always show curated roadmap resources first so the user sees usable content */}
+                <div className="mb-6">
+                  <ResourcesPanel resources={mockResources} missingSkills={[]} />
                 </div>
                 <div className="space-y-6">
                   {jobs.filter(j => j.missingSkills.length > 0).map(job => (
