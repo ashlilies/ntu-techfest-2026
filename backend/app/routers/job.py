@@ -12,9 +12,17 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
 from backend.app.config import get_db
-from backend.app.models import Application, EmploymentType, Job, JobRequirements, User, UserJobScoring
-from backend.app.services.auth import get_current_user
-from backend.app.services.oai import get_job_requirements, get_job_scores
+from backend.app.models import (
+    Application,
+    EmploymentType,
+    Job,
+    JobRequirementUser,
+    JobRequirements,
+    User,
+    UserJobScoring,
+)
+from backend.app.services.auth import get_current_user, get_current_user_optional
+from backend.app.services.oai import get_job_requirements, get_job_scores, get_skills_from_resume
 from backend.app.utils.base_model import BaseModel
 
 router = APIRouter()
@@ -64,6 +72,7 @@ class JobRequirementsSchema(BaseModel):
     job_id: int
     description: str
     timestamp: datetime.datetime
+    is_meet_requirement: bool | None
 
 class JobAliveResponse(BaseModel):
     alive: bool
@@ -136,12 +145,30 @@ def _get_latest_resume_path(user_id: int) -> Path | None:
                 resume_path = path
     return resume_path
 
+def _parse_skills(text: str) -> list[str]:
+    skills = []
+    for line in text.splitlines():
+        clean = line.strip()
+        if not clean:
+            continue
+        clean = clean.lstrip("-•*").strip()
+        if clean:
+            skills.append(clean.lower())
+    return skills
+
+def _matches_requirement(requirement: str, skills: list[str]) -> bool:
+    req = requirement.lower()
+    return any(skill in req or req in skill for skill in skills)
+
 @router.get("/alive", response_model=JobAliveResponse)
 def alive() -> JobAliveResponse:
     return { "alive": True }
 
 @router.get("/jobs", response_model=List[JobSchema])
-def get_jobs(db: Session = Depends(get_db)):
+def get_jobs(
+    db: Session = Depends(get_db),
+    current_user: User | None = Depends(get_current_user_optional),
+):
     """
     Get all jobs in the system
     """
@@ -172,6 +199,67 @@ def get_jobs(db: Session = Depends(get_db)):
             db.add(req)
             db.commit()
             job.job_requirements.append(req)
+
+    if current_user is None:
+        return data
+
+    requirement_list = [
+        req for job in data for req in (job.job_requirements or [])
+    ]
+    if not requirement_list:
+        return data
+
+    requirement_ids = [req.id for req in requirement_list]
+    existing = db.scalars(
+        select(JobRequirementUser).where(
+            JobRequirementUser.user_id == current_user.id,
+            JobRequirementUser.job_requirement_id.in_(requirement_ids),
+        )
+    ).all()
+    existing_map = {rec.job_requirement_id: rec for rec in existing}
+
+    now = datetime.datetime.now(datetime.timezone.utc)
+    stale_ids = set()
+    for req_id in requirement_ids:
+        rec = existing_map.get(req_id)
+        if rec is None:
+            stale_ids.add(req_id)
+            continue
+        rec_ts = rec.timestamp
+        if rec_ts.tzinfo is None:
+            rec_ts = rec_ts.replace(tzinfo=datetime.timezone.utc)
+        if now - rec_ts >= datetime.timedelta(minutes=15):
+            stale_ids.add(req_id)
+
+    if stale_ids:
+        resume_path = _get_latest_resume_path(current_user.id)
+        if resume_path is not None:
+            resume_text = _extract_resume_text(resume_path)
+            if resume_text:
+                skills_text = get_skills_from_resume(resume_text)
+                skills = _parse_skills(skills_text)
+                for req in requirement_list:
+                    if req.id not in stale_ids:
+                        continue
+                    is_meet = _matches_requirement(req.description, skills)
+                    rec = existing_map.get(req.id)
+                    if rec is None:
+                        rec = JobRequirementUser(
+                            job_requirement_id=req.id,
+                            user_id=current_user.id,
+                            is_meet_requirement=is_meet,
+                            timestamp=now,
+                        )
+                        db.add(rec)
+                        existing_map[req.id] = rec
+                    else:
+                        rec.is_meet_requirement = is_meet
+                        rec.timestamp = now
+                db.commit()
+
+    for req in requirement_list:
+        rec = existing_map.get(req.id)
+        req.is_meet_requirement = rec.is_meet_requirement if rec else None
     return data
 
 @router.get("/employment-types", response_model=List[EnumType])
@@ -328,7 +416,7 @@ def match_resume_to_job(
         scored_at = scoring.timestamp
         if scored_at.tzinfo is None:
             scored_at = scored_at.replace(tzinfo=datetime.timezone.utc)
-        if now - scored_at < datetime.timedelta(hours=1):
+        if now - scored_at < datetime.timedelta(minutes=15):
             return JobMatchResponse(
                 job_id=job_id,
                 match_score=scoring.match_score,
