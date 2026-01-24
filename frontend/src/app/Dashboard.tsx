@@ -759,8 +759,9 @@ export default function App() {
     const extractedSkills = extractSkills(apiJob.description || '');
     const parsedRequirements = parseRequirements(apiJob.jobRequirements || []);
     
-    const monthlySalaryLower = Math.round(apiJob.salaryLower / 12);
-    const monthlySalaryUpper = Math.round(apiJob.salaryUpper / 12);
+    // DB values are already monthly salaries, no conversion needed
+    const salaryLower = apiJob.salaryLower;
+    const salaryUpper = apiJob.salaryUpper;
     
     return {
       id: apiJob.id.toString(),
@@ -768,9 +769,9 @@ export default function App() {
       company: apiJob.company,
       location: apiJob.location,
       description: apiJob.description,
-      salary: `$${monthlySalaryLower.toLocaleString()} - $${monthlySalaryUpper.toLocaleString()}/month`,
-      salaryLower: monthlySalaryLower,
-      salaryUpper: monthlySalaryUpper,
+      salary: `$${salaryLower.toLocaleString()} - $${salaryUpper.toLocaleString()}/month`,
+      salaryLower: salaryLower,
+      salaryUpper: salaryUpper,
       type: apiJob.employmentType?.name || 'Full-time',
       compatibilityScore: matchScores[apiJob.id]?.matchScore || Math.min(Math.max(Math.floor(Math.random() * 40) + 60, 0), 100),
       hireChance: matchScores[apiJob.id]?.hireScore || Math.min(Math.max(Math.floor(Math.random() * 40) + 50, 0), 100),
@@ -883,20 +884,102 @@ export default function App() {
       return false;
     }
     if (filters.salaryRange) {
+      // Parse the salary filter range (e.g., "0-3k", "3k-5k", or "15k+")
       const parseSalaryRange = (range: string) => {
-        if (range.includes('+')) {
-          const min = parseInt(range.replace('k+', '')) * 1000;
-          return { min, max: Infinity };
-        } else {
-          const [minStr, maxStr] = range.split('-');
-          const min = parseInt(minStr.replace('k', '')) * 1000;
-          const max = parseInt(maxStr.replace('k', '')) * 1000;
-          return { min, max };
+        console.log('[parseSalaryRange] Parsing range:', range);
+        
+        try {
+          if (range.includes('+')) {
+            // Handle "15k+" format
+            const numStr = range.replace('k+', '').trim();
+            const min = parseInt(numStr, 10) * 1000;
+            console.log('[parseSalaryRange] Parsed "+" range:', { min, max: Infinity, original: range });
+            if (isNaN(min)) {
+              console.error('[parseSalaryRange] Failed to parse min from:', range);
+              return { min: 0, max: Infinity };
+            }
+            return { min, max: Infinity };
+          } else {
+            // Handle "0-3k", "3k-5k", etc.
+            const parts = range.split('-');
+            if (parts.length !== 2) {
+              console.error('[parseSalaryRange] Invalid range format, expected "min-max":', range);
+              return { min: 0, max: Infinity };
+            }
+            
+            const [minStr, maxStr] = parts.map(s => s.trim());
+            
+            // Parse min: handle "0" or "3k" format
+            let min: number;
+            if (minStr === '0') {
+              min = 0;
+            } else {
+              const minNum = parseInt(minStr.replace('k', ''), 10);
+              min = isNaN(minNum) ? 0 : minNum * 1000;
+            }
+            
+            // Parse max: handle "3k", "5k", etc.
+            const maxNum = parseInt(maxStr.replace('k', ''), 10);
+            const max = isNaN(maxNum) ? Infinity : maxNum * 1000;
+            
+            console.log('[parseSalaryRange] Parsed range:', { min, max, original: range, minStr, maxStr });
+            
+            if (isNaN(min) || isNaN(max)) {
+              console.error('[parseSalaryRange] Failed to parse range:', { min, max, minStr, maxStr });
+              return { min: 0, max: Infinity };
+            }
+            
+            return { min, max };
+          }
+        } catch (error) {
+          console.error('[parseSalaryRange] Error parsing range:', range, error);
+          return { min: 0, max: Infinity };
         }
       };
-      const { min, max } = parseSalaryRange(filters.salaryRange);
-      if (!(job.salaryLower <= max && job.salaryUpper >= min)) {
-        return false;
+      
+      const { min: filterMin, max: filterMax } = parseSalaryRange(filters.salaryRange);
+      
+      // Get job salary range from API data (salaryLower and salaryUpper)
+      const jobLower = job.salaryLower;
+      const jobUpper = job.salaryUpper;
+
+      console.log('[filteredJobs] Salary filter check:', {
+        jobId: job.id,
+        jobTitle: job.title,
+        jobLower,
+        jobUpper,
+        filterRange: filters.salaryRange,
+        filterMin,
+        filterMax,
+        hasSalaryData: jobLower !== undefined && jobUpper !== undefined
+      });
+      
+      // Check if job has salary data from API
+      if (jobLower !== undefined && jobUpper !== undefined) {
+        // Check for overlap: job range overlaps with filter range if
+        // jobLower <= filterMax && jobUpper >= filterMin
+        // This ensures jobs like 2k-7k match both "3k-5k" and "5k-7k" filters
+        const overlaps = jobLower <= filterMax && jobUpper >= filterMin;
+        console.log('[filteredJobs] Overlap check:', {
+          jobId: job.id,
+          condition1: `${jobLower} <= ${filterMax}`,
+          condition1Result: jobLower <= filterMax,
+          condition2: `${jobUpper} >= ${filterMin}`,
+          condition2Result: jobUpper >= filterMin,
+          overlaps,
+          willInclude: overlaps
+        });
+        
+        if (!overlaps) {
+          return false;
+        }
+      } else {
+        console.warn('[filteredJobs] Job missing salary data:', {
+          jobId: job.id,
+          jobTitle: job.title,
+          jobLower,
+          jobUpper
+        });
       }
     }
     return true;
