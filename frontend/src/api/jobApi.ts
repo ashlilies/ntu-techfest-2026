@@ -197,7 +197,10 @@ export type BodyUploadResumeJobResumePost = {
 };
 export type JobMatchResponse = {
   jobId: number;
-  matchPercentage: number;
+  matchScore: number;
+  hireScore: number;
+  interestScore: number;
+  timestamp: string;
 };
 export type AdminJobAliveResponse = {
   alive: boolean;
