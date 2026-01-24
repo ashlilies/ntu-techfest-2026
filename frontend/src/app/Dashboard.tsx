@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { JobCard, Job, JobRequirement } from '@/app/components/JobCard';
 import { ProgressTracker, ApplicationStage } from '@/app/components/ProgressTracker';
@@ -10,7 +10,7 @@ import { SearchFilters, FilterOptions } from '@/app/components/SearchFilters';
 import { CalendarView, CalendarEvent } from '@/app/components/CalendarView';
 import { TimeToEmployability } from '@/app/components/TimeToEmployability';
 import { SkillsTree, SkillNode } from '@/app/components/SkillsTree';
-import { useGetJobsJobJobsGetQuery, useGetEmploymentTypesJobEmploymentTypesGetQuery, useMatchResumeToJobJobJobsJobIdMatchPostMutation } from '@/api/jobApi';
+import { useGetJobsJobJobsGetQuery, useGetEmploymentTypesJobEmploymentTypesGetQuery, useMatchResumeToJobJobJobsJobIdMatchPostMutation, useGetResumeInfoJobResumeGetQuery, useUploadResumeJobResumePostMutation } from '@/api/jobApi';
 import { Map, User, LayoutDashboard, UserCircle, BookOpen, Calendar as CalendarIcon, TrendingUp, LogOut } from 'lucide-react';
 import { logout } from '@/store/authSlice';
 
@@ -691,6 +691,7 @@ const mockCalendarEvents: CalendarEvent[] = [
 export default function App() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const token = useSelector((state: any) => state.auth.accessToken);
   const [activeTab, setActiveTab] = useState<'dashboard' | 'profile' | 'resources' | 'calendar' | 'analysis'>('dashboard');
 
   const handleLogout = () => {
@@ -777,6 +778,10 @@ export default function App() {
   const { data: apiJobs, isLoading, error } = useGetJobsJobJobsGetQuery();
   const { data: employmentTypes } = useGetEmploymentTypesJobEmploymentTypesGetQuery();
   const [matchResume] = useMatchResumeToJobJobJobsJobIdMatchPostMutation();
+
+  // Resume API hooks
+  const { data: resumeInfo, isLoading: resumeLoading, refetch: refetchResume } = useGetResumeInfoJobResumeGetQuery();
+  const [uploadResume, { isLoading: uploadLoading }] = useUploadResumeJobResumePostMutation();
 
   // State for match scores
   const [matchScores, setMatchScores] = useState<Record<number, { matchScore: number; hireScore: number; interestScore: number }>>({});
@@ -936,6 +941,36 @@ export default function App() {
       case 'update_project':
         setFinalYearProject(updateData.data);
         break;
+    }
+  };
+
+  const handleResumeUpload = async (file: File) => {
+    try {
+      // Create FormData for proper multipart upload
+      const formData = new FormData();
+      formData.append('resume', file);
+
+      // Use fetch directly for file upload since RTK Query might not handle files properly
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'}/job/resume`, {
+        method: 'POST',
+        headers: {
+          ...(token && { 'Authorization': `Bearer ${token}` }),
+        },
+        body: formData,
+      });
+
+      if (!response.ok) {
+        throw new Error(`Upload failed: ${response.statusText}`);
+      }
+
+      const result = await response.json();
+      console.log('Upload successful:', result);
+
+      // Refetch resume info after successful upload
+      refetchResume();
+    } catch (error) {
+      console.error('Error uploading resume:', error);
+      // You might want to show a toast notification here
     }
   };
 
@@ -1139,7 +1174,11 @@ export default function App() {
               education={education}
               additionalDetails={additionalDetails}
               finalYearProject={finalYearProject}
+              resumeInfo={resumeInfo}
+              resumeLoading={resumeLoading}
+              uploadLoading={uploadLoading}
               onUpdate={handleProfileUpdate}
+              onResumeUpload={handleResumeUpload}
             />
           </div>
         )}
