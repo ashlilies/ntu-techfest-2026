@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
 from backend.app.config import get_db
-from backend.app.models import Job
+from backend.app.models import Job, EmploymentType
 from backend.app.utils.base_model import BaseModel
 
 router = APIRouter()
@@ -62,4 +62,12 @@ def get_jobs(db: Session = Depends(get_db)):
     """
     data = db.scalars(select(Job)
                       .options(joinedload(Job.employment_type))).all()
+    return data
+
+@router.get("/employment-types", response_model=List[EnumType])
+def get_employment_types(db: Session = Depends(get_db)):
+    """
+    Get all employment types in the system
+    """
+    data = db.scalars(select(EmploymentType)).all()
     return data

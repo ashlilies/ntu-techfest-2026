@@ -37,6 +37,7 @@ class User(Base):
 
     role: Mapped['Role'] = relationship('Role', secondary='auth.user_role', back_populates='user')
     refresh_token: Mapped[List['RefreshToken']] = relationship('RefreshToken', uselist=True, back_populates='user')
+    application: Mapped[List['Application']] = relationship('Application', uselist=True, back_populates='user')
 
 
 class EmploymentType(Base):
@@ -123,3 +124,23 @@ class Job(Base):
 
     employment_type: Mapped[Optional['EmploymentType']] = relationship('EmploymentType', back_populates='job')
     workplace_model: Mapped[Optional['WorkplaceModel']] = relationship('WorkplaceModel', back_populates='job')
+    application: Mapped[List['Application']] = relationship('Application', uselist=True, back_populates='job')
+
+
+class Application(Base):
+    __tablename__ = 'application'
+    __table_args__ = (
+        ForeignKeyConstraint(['job_id'], ['public.job.id'], name='application_job_id_fkey'),
+        ForeignKeyConstraint(['user_id'], ['auth.user.id'], name='application_user_id_fkey'),
+        PrimaryKeyConstraint('user_id', 'job_id', name='application_pkey'),
+        {'schema': 'public'}
+    )
+
+    user_id = mapped_column(Integer, nullable=False)
+    job_id = mapped_column(Integer, nullable=False)
+    timestamp = mapped_column(DateTime(True), nullable=False)
+    status = mapped_column(Boolean)
+    interview_dt = mapped_column(DateTime(True))
+
+    job: Mapped['Job'] = relationship('Job', back_populates='application')
+    user: Mapped['User'] = relationship('User', back_populates='application')

@@ -23,6 +23,13 @@ const injectedRtkApi = api
         query: () => ({ url: `/job/jobs` }),
         providesTags: ["Job Management"],
       }),
+      getEmploymentTypesJobEmploymentTypesGet: build.query<
+        GetEmploymentTypesJobEmploymentTypesGetApiResponse,
+        GetEmploymentTypesJobEmploymentTypesGetApiArg
+      >({
+        query: () => ({ url: `/job/employment-types` }),
+        providesTags: ["Job Management"],
+      }),
       aliveAdminJobAliveGet: build.query<
         AliveAdminJobAliveGetApiResponse,
         AliveAdminJobAliveGetApiArg
@@ -40,6 +47,9 @@ export type AliveJobAliveGetApiArg = void;
 export type GetJobsJobJobsGetApiResponse =
   /** status 200 Successful Response */ JobSchema[];
 export type GetJobsJobJobsGetApiArg = void;
+export type GetEmploymentTypesJobEmploymentTypesGetApiResponse =
+  /** status 200 Successful Response */ EnumType[];
+export type GetEmploymentTypesJobEmploymentTypesGetApiArg = void;
 export type AliveAdminJobAliveGetApiResponse =
   /** status 200 Successful Response */ any;
 export type AliveAdminJobAliveGetApiArg = void;
@@ -73,6 +83,8 @@ export const {
   useLazyAliveJobAliveGetQuery,
   useGetJobsJobJobsGetQuery,
   useLazyGetJobsJobJobsGetQuery,
+  useGetEmploymentTypesJobEmploymentTypesGetQuery,
+  useLazyGetEmploymentTypesJobEmploymentTypesGetQuery,
   useAliveAdminJobAliveGetQuery,
   useLazyAliveAdminJobAliveGetQuery,
 } = injectedRtkApi;
