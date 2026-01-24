@@ -8,7 +8,12 @@ def get_skills_from_resume(resume_text: str) -> str:
     """
     todo: refine this
     """
-    prompt = f"Extract the key skills from the following resume:\n\n{resume_text}"
+    prompt = (
+        "Extract a broad and inclusive list of skills from the following resume, "
+        "including related tools, methods, and adjacent competencies implied by the experience. "
+        "Return one skill per line.\n\n"
+        f"{resume_text}"
+    )
     print("OpenAI prompt:", prompt)
     response = client.responses.create(
         model="gpt-5.2",
@@ -113,3 +118,94 @@ def get_job_requirements(job_description: str) -> str:
         input=prompt,
     )
     return response.output_text.strip()
+
+
+def get_requirement_matches(requirements: list[str], resume_text: str) -> list[bool]:
+    """
+    Determine which requirements are met given a resume.
+    Returns a list of booleans aligned to the requirements order.
+    """
+    def _fetch_matches(reqs: list[str], strict: bool = True) -> list[bool]:
+        req_lines = "\n".join(f"{idx + 1}. {req}" for idx, req in enumerate(reqs))
+        prompt = (
+            "Given the user's resume and the job requirements, determine for each requirement "
+            "whether the user meets it. Be lenient and assume related/adjacent experience counts. "
+            "Return only JSON in the form {\"results\": [true, false, ...]} "
+            "matching the requirement order.\n\n"
+            f"Requirements:\n{req_lines}\n\nResume:\n{resume_text}"
+        )
+        print("OpenAI prompt:", prompt)
+        response = client.responses.create(
+            model="gpt-5.2",
+            input=prompt,
+        )
+        raw = response.output_text.strip()
+        try:
+            parsed = json.loads(raw)
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"Invalid requirement matches: {raw}") from exc
+        results = parsed.get("results") if isinstance(parsed, dict) else None
+        if not isinstance(results, list):
+            raise ValueError(f"Invalid requirement matches: {raw}")
+        if len(results) != len(reqs):
+            if strict:
+                raise ValueError(f"Requirement match length mismatch: {raw}")
+            trimmed = [bool(val) for val in results[: len(reqs)]]
+            if len(trimmed) < len(reqs):
+                trimmed.extend([False] * (len(reqs) - len(trimmed)))
+            return trimmed
+        return [bool(val) for val in results]
+
+    try:
+        return _fetch_matches(requirements, strict=True)
+    except ValueError as exc:
+        if "Requirement match length mismatch" not in str(exc):
+            raise
+
+    if len(requirements) < 2:
+        raise ValueError("Requirement match length mismatch")
+
+    # Retry with 2 or 4 batches only.
+    batches: list[list[str]] = []
+    mid = len(requirements) // 2
+    batches = [requirements[:mid], requirements[mid:]]
+    results = []
+    mismatch = False
+    for batch in batches:
+        try:
+            results.extend(_fetch_matches(batch, strict=True))
+        except ValueError as exc:
+            if "Requirement match length mismatch" in str(exc):
+                mismatch = True
+                break
+            raise
+    if not mismatch:
+        return results
+
+    if len(requirements) < 4:
+        raise ValueError("Requirement match length mismatch")
+
+    quarter = len(requirements) // 4
+    batches = [
+        requirements[:quarter],
+        requirements[quarter: quarter * 2],
+        requirements[quarter * 2: quarter * 3],
+        requirements[quarter * 3:],
+    ]
+    results = []
+    mismatch = False
+    for batch in batches:
+        try:
+            results.extend(_fetch_matches(batch, strict=True))
+        except ValueError as exc:
+            if "Requirement match length mismatch" in str(exc):
+                mismatch = True
+                break
+            raise
+    if not mismatch:
+        return results
+
+    results = []
+    for batch in batches:
+        results.extend(_fetch_matches(batch, strict=False))
+    return results

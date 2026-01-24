@@ -22,7 +22,11 @@ from backend.app.models import (
     UserJobScoring,
 )
 from backend.app.services.auth import get_current_user, get_current_user_optional
-from backend.app.services.oai import get_job_requirements, get_job_scores, get_skills_from_resume
+from backend.app.services.oai import (
+    get_job_requirements,
+    get_job_scores,
+    get_requirement_matches,
+)
 from backend.app.utils.base_model import BaseModel
 
 router = APIRouter()
@@ -145,20 +149,6 @@ def _get_latest_resume_path(user_id: int) -> Path | None:
                 resume_path = path
     return resume_path
 
-def _parse_skills(text: str) -> list[str]:
-    skills = []
-    for line in text.splitlines():
-        clean = line.strip()
-        if not clean:
-            continue
-        clean = clean.lstrip("-•*").strip()
-        if clean:
-            skills.append(clean.lower())
-    return skills
-
-def _matches_requirement(requirement: str, skills: list[str]) -> bool:
-    req = requirement.lower()
-    return any(skill in req or req in skill for skill in skills)
 
 @router.get("/alive", response_model=JobAliveResponse)
 def alive() -> JobAliveResponse:
@@ -236,12 +226,12 @@ def get_jobs(
         if resume_path is not None:
             resume_text = _extract_resume_text(resume_path)
             if resume_text:
-                skills_text = get_skills_from_resume(resume_text)
-                skills = _parse_skills(skills_text)
-                for req in requirement_list:
-                    if req.id not in stale_ids:
-                        continue
-                    is_meet = _matches_requirement(req.description, skills)
+                stale_requirements = [req for req in requirement_list if req.id in stale_ids]
+                matches = get_requirement_matches(
+                    [req.description for req in stale_requirements],
+                    resume_text,
+                )
+                for req, is_meet in zip(stale_requirements, matches):
                     rec = existing_map.get(req.id)
                     if rec is None:
                         rec = JobRequirementUser(
