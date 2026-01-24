@@ -149,7 +149,7 @@ activemq-data/
 *.sage.py
 
 # Environments
-.env
+backend/.env
 .envrc
 .venv
 env/
@@ -285,9 +285,9 @@ web_modules/
 .yarn-integrity
 
 # dotenv environment variable files
-.env
-.env.*
-!.env.example
+backend/.env
+backend/.env.example
+!backend/.env.example
 
 # parcel-bundler cache (https://parceljs.org/)
 .cache
@@ -358,3 +358,9 @@ dist
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 .vite/
+
+.DS_Store
+**/.DS_Store
+
+# don't push connection strings
+backend/.env

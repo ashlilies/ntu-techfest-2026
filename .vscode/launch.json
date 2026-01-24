@@ -1,0 +1,46 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Python: Run FastAPI",
+            "type": "python",
+            "request": "launch",
+            "module": "uvicorn",
+            "args": [
+                "app.main:app",
+                "--reload",
+                "--host",
+                "0.0.0.0",
+                "--port",
+                "8000"
+            ],
+            "jinja": true
+        },
+        {
+            "name": "Run FastAPI with Uvicorn (Terminal)",
+            "type": "python",
+            "request": "launch",
+            "program": "${workspaceFolder}/backend/venv/bin/uvicorn",  // Path to uvicorn in venv
+            "args": [
+                "app.main:app",
+                "--reload",
+                "--host", "0.0.0.0",
+                "--port", "8000"
+            ],
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "Run FastAPI with Uvicorn (Terminal) on CFW",
+            "type": "python",
+            "request": "launch",
+            "program": "${workspaceFolder}/venv/bin/uvicorn",  // Path to uvicorn in venv
+            "args": [
+                "app.main:app",
+                "--reload",
+                "--host", "10.0.0.133",
+                "--port", "8000"
+            ],
+            "console": "integratedTerminal"
+        }
+    ]
+}
