@@ -144,6 +144,12 @@ export type EnumType = {
   id: number;
   name: string;
 };
+export type JobRequirementsSchema = {
+  id: number;
+  jobId: number;
+  description: string;
+  timestamp: string;
+};
 export type JobSchema = {
   id: number;
   title: string;
@@ -164,6 +170,7 @@ export type JobSchema = {
   applicationCount: number | null;
   closingDate: string | null;
   employmentType: EnumType | null;
+  jobRequirements: JobRequirementsSchema[] | null;
 };
 export type JobApplicationSchema = {
   userId: number;

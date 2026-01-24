@@ -13,17 +13,7 @@ const injectedRtkApi = api
         query: (queryArg) => ({
           url: `/auth/token`,
           method: "POST",
-          body: new URLSearchParams({
-            grant_type: queryArg.bodyLoginAuthTokenPost.grant_type,
-            username: queryArg.bodyLoginAuthTokenPost.username,
-            password: queryArg.bodyLoginAuthTokenPost.password,
-            ...(queryArg.bodyLoginAuthTokenPost.scope && { scope: queryArg.bodyLoginAuthTokenPost.scope }),
-            ...(queryArg.bodyLoginAuthTokenPost.client_id && { client_id: queryArg.bodyLoginAuthTokenPost.client_id }),
-            ...(queryArg.bodyLoginAuthTokenPost.client_secret && { client_secret: queryArg.bodyLoginAuthTokenPost.client_secret }),
-          }),
-          headers: {
-            'Content-Type': 'application/x-www-form-urlencoded',
-          },
+          body: queryArg.bodyLoginAuthTokenPost,
         }),
         invalidatesTags: ["Authentication"],
       }),
