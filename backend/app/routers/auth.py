@@ -13,6 +13,14 @@ from backend.app.services.auth import create_access_token, create_refresh_token,
 
 router = APIRouter()
 
+class AuthTokenResponse(BaseModel):
+    access_token: str
+    refresh_token: str
+    token_type: str
+
+class AuthMessageResponse(BaseModel):
+    message: str
+
 def gen_tok(user: User, db: Session):
     tok_data = get_base_jwt(user, db)
     access_token = create_access_token(tok_data)
@@ -24,7 +32,7 @@ def gen_tok(user: User, db: Session):
     }
 
 # TODO: Revocation support
-@router.post("/token")
+@router.post("/token", response_model=AuthTokenResponse | AuthMessageResponse)
 def login(
         form_data: Annotated[OAuth2PasswordRequestFormStrict, Depends()],
         response: Response,
@@ -55,7 +63,7 @@ class RefreshRequest(BaseModel):
     refresh_token: str
 
 
-@router.post("/refresh")
+@router.post("/refresh", response_model=AuthTokenResponse)
 def refresh_token(body: RefreshRequest, db: Session = Depends(get_db)):
     """
     Endpoint to refresh access and refresh tokens using the provided refresh token.
@@ -67,7 +75,7 @@ class RegisterPostBody(BaseModel):
     email: str
     password: str
 
-@router.post("/register")
+@router.post("/register", response_model=AuthMessageResponse)
 def register(pb: RegisterPostBody, response: Response, db: Session = Depends(get_db)):
     pw_bytes = pb.password.encode("utf-8")
     salt = bcrypt.gensalt()
@@ -96,7 +104,7 @@ class LogoutRequest(BaseModel):
     refresh_token: str
 
 
-@router.post("/logout")
+@router.post("/logout", response_model=AuthMessageResponse)
 def logout(body: LogoutRequest, db: Session = Depends(get_db)):
     """
     Revoke a refresh token by deleting it from the database.
