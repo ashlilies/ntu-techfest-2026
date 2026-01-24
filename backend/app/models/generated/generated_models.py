@@ -38,6 +38,7 @@ class User(Base):
     role: Mapped['Role'] = relationship('Role', secondary='auth.user_role', back_populates='user')
     refresh_token: Mapped[List['RefreshToken']] = relationship('RefreshToken', uselist=True, back_populates='user')
     application: Mapped[List['Application']] = relationship('Application', uselist=True, back_populates='user')
+    user_job_scoring: Mapped[List['UserJobScoring']] = relationship('UserJobScoring', uselist=True, back_populates='user')
 
 
 class EmploymentType(Base):
@@ -125,6 +126,8 @@ class Job(Base):
     employment_type: Mapped[Optional['EmploymentType']] = relationship('EmploymentType', back_populates='job')
     workplace_model: Mapped[Optional['WorkplaceModel']] = relationship('WorkplaceModel', back_populates='job')
     application: Mapped[List['Application']] = relationship('Application', uselist=True, back_populates='job')
+    job_requirements: Mapped[List['JobRequirements']] = relationship('JobRequirements', uselist=True, back_populates='job')
+    user_job_scoring: Mapped[List['UserJobScoring']] = relationship('UserJobScoring', uselist=True, back_populates='job')
 
 
 class Application(Base):
@@ -144,3 +147,39 @@ class Application(Base):
 
     job: Mapped['Job'] = relationship('Job', back_populates='application')
     user: Mapped['User'] = relationship('User', back_populates='application')
+
+
+class JobRequirements(Base):
+    __tablename__ = 'job_requirements'
+    __table_args__ = (
+        ForeignKeyConstraint(['job_id'], ['public.job.id'], name='job_requirements_job_id_fkey'),
+        PrimaryKeyConstraint('id', name='job_requirements_pkey'),
+        {'schema': 'public'}
+    )
+
+    id = mapped_column(Integer, Identity(always=True, start=1, increment=1, minvalue=1, maxvalue=2147483647, cycle=False, cache=1))
+    job_id = mapped_column(Integer, nullable=False)
+    description = mapped_column(Text, nullable=False)
+    timestamp = mapped_column(DateTime(True), nullable=False, server_default=text('now()'))
+
+    job: Mapped['Job'] = relationship('Job', back_populates='job_requirements')
+
+
+class UserJobScoring(Base):
+    __tablename__ = 'user_job_scoring'
+    __table_args__ = (
+        ForeignKeyConstraint(['job_id'], ['public.job.id'], name='user_job_scoring_job_id_fkey'),
+        ForeignKeyConstraint(['user_id'], ['auth.user.id'], name='user_job_scoring_user_id_fkey'),
+        PrimaryKeyConstraint('user_id', 'job_id', name='user_job_scoring_pkey'),
+        {'schema': 'public'}
+    )
+
+    user_id = mapped_column(Integer, nullable=False)
+    job_id = mapped_column(Integer, nullable=False)
+    match_score = mapped_column(Integer, nullable=False)
+    hire_score = mapped_column(Integer, nullable=False)
+    interest_score = mapped_column(Integer, nullable=False)
+    timestamp = mapped_column(DateTime(True), nullable=False)
+
+    job: Mapped['Job'] = relationship('Job', back_populates='user_job_scoring')
+    user: Mapped['User'] = relationship('User', back_populates='user_job_scoring')

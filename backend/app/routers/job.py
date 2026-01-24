@@ -11,9 +11,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
 from backend.app.config import get_db
-from backend.app.models import Application, EmploymentType, Job, User
+from backend.app.models import Application, EmploymentType, Job, JobRequirements, User, UserJobScoring
 from backend.app.services.auth import get_current_user
-from backend.app.services.oai import get_match_percentage
+from backend.app.services.oai import get_job_requirements, get_job_scores
 from backend.app.utils.base_model import BaseModel
 
 router = APIRouter()
@@ -56,6 +56,13 @@ class JobSchema(BaseModel):
     closing_date: datetime.date | None
 
     employment_type: EnumType | None
+    job_requirements: List["JobRequirementsSchema"] | None
+
+class JobRequirementsSchema(BaseModel):
+    id: int
+    job_id: int
+    description: str
+    timestamp: datetime.datetime
 
 class JobAliveResponse(BaseModel):
     alive: bool
@@ -86,6 +93,19 @@ def _extract_resume_text(path: Path) -> str:
         return "\n".join(chunks).strip()
     return path.read_text(encoding="utf-8", errors="ignore").strip()
 
+def _split_requirements(text: str) -> list[str]:
+    requirements = []
+    for line in text.splitlines():
+        clean = line.strip()
+        if not clean:
+            continue
+        clean = clean.lstrip("-•*").strip()
+        if clean:
+            requirements.append(clean)
+    if not requirements:
+        requirements = [text.strip()] if text.strip() else []
+    return requirements
+
 @router.get("/alive", response_model=JobAliveResponse)
 def alive() -> JobAliveResponse:
     return { "alive": True }
@@ -95,8 +115,33 @@ def get_jobs(db: Session = Depends(get_db)):
     """
     Get all jobs in the system
     """
-    data = db.scalars(select(Job)
-                      .options(joinedload(Job.employment_type))).all()
+    data = (
+        db.execute(
+            select(Job).options(
+                joinedload(Job.employment_type),
+                joinedload(Job.job_requirements),
+            )
+        )
+        .unique()
+        .scalars()
+        .all()
+    )
+
+    for job in data:
+        if job.job_requirements:
+            continue
+        if not job.description:
+            continue
+        req_text = get_job_requirements(job.description)
+        for requirement in _split_requirements(req_text):
+            req = JobRequirements(
+                job_id=job.id,
+                description=requirement,
+                timestamp=datetime.datetime.now(datetime.timezone.utc),
+            )
+            db.add(req)
+            db.commit()
+            job.job_requirements.append(req)
     return data
 
 @router.get("/employment-types", response_model=List[EnumType])
@@ -219,9 +264,40 @@ def match_resume_to_job(
     if not resume_text:
         raise HTTPException(status_code=400, detail="Resume content is empty")
 
+    scoring = db.scalars(
+        select(UserJobScoring).where(
+            UserJobScoring.user_id == current_user.id,
+            UserJobScoring.job_id == job_id,
+        )
+    ).one_or_none()
+    now = datetime.datetime.now(datetime.timezone.utc)
+    if scoring is not None:
+        scored_at = scoring.timestamp
+        if scored_at.tzinfo is None:
+            scored_at = scored_at.replace(tzinfo=datetime.timezone.utc)
+        if now - scored_at < datetime.timedelta(hours=1):
+            return JobMatchResponse(job_id=job_id, match_percentage=scoring.match_score)
+
     try:
-        match_percentage = get_match_percentage(resume_text, job.description)
+        scores = get_job_scores(resume_text, job.description)
     except ValueError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
 
-    return JobMatchResponse(job_id=job_id, match_percentage=match_percentage)
+    if scoring is None:
+        scoring = UserJobScoring(
+            user_id=current_user.id,
+            job_id=job_id,
+            match_score=scores["match_score"],
+            hire_score=scores["hire_score"],
+            interest_score=scores["interest_score"],
+            timestamp=now,
+        )
+        db.add(scoring)
+    else:
+        scoring.match_score = scores["match_score"]
+        scoring.hire_score = scores["hire_score"]
+        scoring.interest_score = scores["interest_score"]
+        scoring.timestamp = now
+
+    db.commit()
+    return JobMatchResponse(job_id=job_id, match_percentage=scoring.match_score)
