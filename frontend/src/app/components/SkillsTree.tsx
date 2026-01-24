@@ -143,17 +143,26 @@ export function SkillsTree({ skills, onSkillClick, onToggleComplete }: SkillsTre
       // Distribute skills vertically within each column
       Object.entries(skillsByLevel).forEach(([level, skillsInLevel]) => {
         const x = columnX[level as 'beginner' | 'intermediate' | 'advanced'];
-        const topMargin = 15;
-        const bottomMargin = 15;
+        const topMargin = 10;
+        const bottomMargin = 10;
         const availableHeight = 100 - topMargin - bottomMargin;
 
         if (skillsInLevel.length === 1) {
           positions[skillsInLevel[0].id] = { x, y: 50 };
         } else {
-          const spacing = availableHeight / (skillsInLevel.length - 1);
+          // For intermediate skills, use more spacing
+          const spacing = level === 'intermediate' ? 25 : availableHeight / (skillsInLevel.length - 1);
           skillsInLevel.forEach((skill, idx) => {
-            const y = topMargin + (idx * spacing);
-            positions[skill.id] = { x, y: Math.min(y, 85) };
+            let y: number;
+            if (level === 'intermediate') {
+              // Center intermediate skills with larger spacing
+              const totalHeight = (skillsInLevel.length - 1) * spacing;
+              const startY = (100 - totalHeight) / 2;
+              y = startY + (idx * spacing);
+            } else {
+              y = topMargin + (idx * spacing);
+            }
+            positions[skill.id] = { x, y: Math.min(Math.max(y, topMargin), 90) };
           });
         }
       });
@@ -192,7 +201,7 @@ export function SkillsTree({ skills, onSkillClick, onToggleComplete }: SkillsTre
   const progressionArrows = createProgressionArrows();
 
   return (
-    <div className="relative w-full h-[500px] overflow-hidden">
+    <div className="relative w-full h-[700px] overflow-hidden">
       {/* Connection lines for skill progression */}
       <svg className="absolute inset-0 pointer-events-none" width="100%" height="100%">
         <defs>
