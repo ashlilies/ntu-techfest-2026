@@ -1,4 +1,4 @@
-from typing import List
+from typing import List, Optional
 
 from sqlalchemy import Boolean, Column, Date, DateTime, ForeignKeyConstraint, Identity, Integer, PrimaryKeyConstraint, String, Table, Text, text
 from sqlalchemy.orm import Mapped, declarative_base, mapped_column, relationship
@@ -39,23 +39,30 @@ class User(Base):
     refresh_token: Mapped[List['RefreshToken']] = relationship('RefreshToken', uselist=True, back_populates='user')
 
 
-class Job(Base):
-    __tablename__ = 'job'
+class EmploymentType(Base):
+    __tablename__ = 'employment_type'
     __table_args__ = (
-        PrimaryKeyConstraint('id', name='job_pkey'),
+        PrimaryKeyConstraint('id', name='employment_type_pkey'),
         {'schema': 'public'}
     )
 
     id = mapped_column(Integer, Identity(always=True, start=1, increment=1, minvalue=1, maxvalue=2147483647, cycle=False, cache=1))
-    title = mapped_column(Text, nullable=False)
-    company = mapped_column(Text, nullable=False)
-    location = mapped_column(String(1024), nullable=False)
-    url = mapped_column(Text, nullable=False)
-    posted_at = mapped_column(Date)
-    workplace_model_id = mapped_column(Integer)
-    employment_type_id = mapped_column(Integer)
-    salary_desc = mapped_column(Text)
-    description = mapped_column(Text)
+    name = mapped_column(Text, nullable=False)
+
+    job: Mapped[List['Job']] = relationship('Job', uselist=True, back_populates='employment_type')
+
+
+class WorkplaceModel(Base):
+    __tablename__ = 'workplace_model'
+    __table_args__ = (
+        PrimaryKeyConstraint('id', name='workplace_model_pkey'),
+        {'schema': 'public'}
+    )
+
+    id = mapped_column(Integer, Identity(always=True, start=1, increment=1, minvalue=1, maxvalue=2147483647, cycle=False, cache=1))
+    name = mapped_column(Text, nullable=False)
+
+    job: Mapped[List['Job']] = relationship('Job', uselist=True, back_populates='workplace_model')
 
 
 class RefreshToken(Base):
@@ -84,3 +91,27 @@ t_user_role = Table(
     PrimaryKeyConstraint('user_id', 'role_id', name='user_role_pkey'),
     schema='auth'
 )
+
+
+class Job(Base):
+    __tablename__ = 'job'
+    __table_args__ = (
+        ForeignKeyConstraint(['employment_type_id'], ['public.employment_type.id'], name='job_employment_type_id_fkey'),
+        ForeignKeyConstraint(['workplace_model_id'], ['public.workplace_model.id'], name='job_workplace_model_id_fkey'),
+        PrimaryKeyConstraint('id', name='job_pkey'),
+        {'schema': 'public'}
+    )
+
+    id = mapped_column(Integer, Identity(always=True, start=1, increment=1, minvalue=1, maxvalue=2147483647, cycle=False, cache=1))
+    title = mapped_column(Text, nullable=False)
+    company = mapped_column(Text, nullable=False)
+    location = mapped_column(String(1024), nullable=False)
+    url = mapped_column(Text, nullable=False)
+    posted_at = mapped_column(Date)
+    workplace_model_id = mapped_column(Integer)
+    employment_type_id = mapped_column(Integer)
+    salary_desc = mapped_column(Text)
+    description = mapped_column(Text)
+
+    employment_type: Mapped[Optional['EmploymentType']] = relationship('EmploymentType', back_populates='job')
+    workplace_model: Mapped[Optional['WorkplaceModel']] = relationship('WorkplaceModel', back_populates='job')

@@ -1,0 +1,25 @@
+{
+    "configurations": [
+        {
+            "name": "Launch via NPM",
+            "request": "launch",
+            "runtimeArgs": [
+                "run",
+                "dev"
+            ],
+            "runtimeExecutable": "npm",
+            "skipFiles": [
+                "<node_internals>/**"
+            ],
+            "type": "node",
+            "console": "integratedTerminal"
+        },
+    ],
+    "inputs": [
+        {
+            "type": "promptString",
+            "id": "entryFile",
+            "description": "Path to the entry file of your Expo app"
+        }
+    ]
+}
