@@ -8,6 +8,8 @@ from fastapi import FastAPI
 from backend.app.config.periodic_cleanup import periodic_cleanup
 from backend.app.routers import auth
 from backend.app.routers import job
+from backend.app.routers.admin import job as admin_job, administration
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -26,3 +28,5 @@ app = FastAPI(
 
 app.include_router(auth.router, prefix="/auth", tags=["Authentication"])
 app.include_router(job.router, prefix="/job", tags=["Job Management"])
+app.include_router(admin_job.router, prefix="/admin/job", tags=["Job Management (Admin)"])
+app.include_router(administration.router, prefix="/admin/administration", tags=["Administration"])
