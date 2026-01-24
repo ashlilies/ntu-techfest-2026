@@ -85,12 +85,12 @@ export function SearchFilters({ filters, onFilterChange }: SearchFiltersProps) {
             className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FFD93D] focus:border-transparent outline-none text-sm appearance-none"
           >
             <option value="">Any Salary</option>
-            <option value="0-40k">$0 - $40k</option>
-            <option value="40k-60k">$40k - $60k</option>
-            <option value="60k-80k">$60k - $80k</option>
-            <option value="80k-100k">$80k - $100k</option>
-            <option value="100k-150k">$100k - $150k</option>
-            <option value="150k+">$150k+</option>
+            <option value="0-3k">$0 - $3k/month</option>
+            <option value="3k-5k">$3k - $5k/month</option>
+            <option value="5k-7k">$5k - $7k/month</option>
+            <option value="7k-10k">$7k - $10k/month</option>
+            <option value="10k-15k">$10k - $15k/month</option>
+            <option value="15k+">$15k+/month</option>
           </select>
         </div>
 
