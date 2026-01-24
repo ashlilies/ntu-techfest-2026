@@ -3,10 +3,13 @@ import { JobCard, Job, JobRequirement } from '@/app/components/JobCard';
 import { ProgressTracker, ApplicationStage } from '@/app/components/ProgressTracker';
 import { YourProfile, Experience, SoftSkill, TechnicalSkill, Education, FinalYearProject } from '@/app/components/YourProfile';
 import { ResourcesPanel, Resource } from '@/app/components/ResourcesPanel';
+import { mockResources, skillResourceMap } from '@/app/data/resources';
 import { StatusUpdates, StatusUpdate } from '@/app/components/StatusUpdates';
 import { SearchFilters, FilterOptions } from '@/app/components/SearchFilters';
 import { CalendarView, CalendarEvent } from '@/app/components/CalendarView';
 import { VennDiagram } from '@/app/components/VennDiagram';
+import { SkillsTree, SkillNode } from '@/app/components/SkillsTree';
+import { mockResources, skillResourceMap } from '@/app/data/resources';
 import { TimeToEmployability } from '@/app/components/TimeToEmployability';
 import { useGetJobsJobJobsGetQuery, useGetEmploymentTypesJobEmploymentTypesGetQuery } from '@/api/jobApi';
 import { Map, User, LayoutDashboard, UserCircle, BookOpen, Calendar as CalendarIcon, TrendingUp } from 'lucide-react';
@@ -132,148 +135,7 @@ const mockStages: ApplicationStage[] = [
   { id: '5', name: 'Offer', status: 'pending' },
 ];
 
-const mockResources: Resource[] = [
-  {
-    id: '1',
-    type: 'course',
-    title: 'GraphQL Fundamentals',
-    provider: 'Udemy',
-    duration: '8',
-    relevanceScore: 95,
-    url: '#',
-    skillCovered: 'GraphQL',
-  },
-  {
-    id: '2',
-    type: 'certification',
-    title: 'AWS Certified Developer',
-    provider: 'Amazon Web Services',
-    duration: '40',
-    relevanceScore: 88,
-    url: '#',
-    skillCovered: 'AWS',
-  },
-  {
-    id: '3',
-    type: 'video',
-    title: 'Figma for Developers',
-    provider: 'YouTube',
-    duration: '2',
-    relevanceScore: 76,
-    url: '#',
-    skillCovered: 'Figma',
-  },
-  {
-    id: '4',
-    type: 'article',
-    title: 'Web Accessibility Best Practices',
-    provider: 'MDN Web Docs',
-    duration: '1',
-    relevanceScore: 82,
-    url: '#',
-    skillCovered: 'A11y',
-  },
-  {
-    id: '5',
-    type: 'course',
-    title: 'The Complete JavaScript Course 2024',
-    provider: 'Udemy',
-    duration: '68',
-    relevanceScore: 98,
-    url: '#',
-    skillCovered: 'JavaScript',
-  },
-  {
-    id: '6',
-    type: 'course',
-    title: 'React - The Complete Guide',
-    provider: 'Udemy',
-    duration: '48',
-    relevanceScore: 96,
-    url: '#',
-    skillCovered: 'React',
-  },
-  {
-    id: '7',
-    type: 'course',
-    title: 'Node.js, Express, MongoDB & More',
-    provider: 'Udemy',
-    duration: '35',
-    relevanceScore: 94,
-    url: '#',
-    skillCovered: 'Node.js',
-  },
-  {
-    id: '8',
-    type: 'course',
-    title: 'Python for Everybody',
-    provider: 'Coursera',
-    duration: '20',
-    relevanceScore: 92,
-    url: '#',
-    skillCovered: 'Python',
-  },
-  {
-    id: '9',
-    type: 'course',
-    title: 'SQL for Data Science',
-    provider: 'Coursera',
-    duration: '12',
-    relevanceScore: 90,
-    url: '#',
-    skillCovered: 'Database',
-  },
-  {
-    id: '10',
-    type: 'course',
-    title: 'Git Complete: The Definitive Guide',
-    provider: 'Udemy',
-    duration: '8',
-    relevanceScore: 88,
-    url: '#',
-    skillCovered: 'Git',
-  },
-  {
-    id: '11',
-    type: 'course',
-    title: 'JavaScript Testing with Jest',
-    provider: 'Udemy',
-    duration: '6',
-    relevanceScore: 85,
-    url: '#',
-    skillCovered: 'Testing',
-  },
-  {
-    id: '12',
-    type: 'course',
-    title: 'Docker & Kubernetes: The Complete Guide',
-    provider: 'Udemy',
-    duration: '25',
-    relevanceScore: 87,
-    url: '#',
-    skillCovered: 'Deployment',
-  },
-  {
-    id: '13',
-    type: 'course',
-    title: 'Algorithms and Data Structures in JavaScript',
-    provider: 'Udemy',
-    duration: '15',
-    relevanceScore: 89,
-    url: '#',
-    skillCovered: 'Algorithms',
-  },
-  {
-    id: '14',
-    type: 'course',
-    title: 'HTML and CSS for Beginners',
-    provider: 'freeCodeCamp',
-    duration: '10',
-    relevanceScore: 95,
-    url: '#',
-    skillCovered: 'HTML',
-  },
-];
+// use shared mockResources from data file
 
 const mockUpdates: StatusUpdate[] = [
   {
@@ -410,6 +272,22 @@ export default function App() {
   const [finalYearProject, setFinalYearProject] = useState<FinalYearProject | undefined>(undefined);
 
   const [updates, setUpdates] = useState<StatusUpdate[]>(mockUpdates);
+  // Skills tree (analysis) state
+  const mockSkillsTree: SkillNode[] = [
+    { id: 'html-css', name: 'HTML & CSS', level: 'beginner', prerequisites: [], description: 'Fundamental web technologies for creating web pages', completed: true },
+    { id: 'javascript', name: 'JavaScript', level: 'beginner', prerequisites: ['html-css'], description: 'Programming language for web development', completed: true },
+    { id: 'git', name: 'Git Version Control', level: 'beginner', prerequisites: [], description: 'Version control system for tracking code changes', completed: true },
+    { id: 'react', name: 'React', level: 'intermediate', prerequisites: ['javascript'], description: 'JavaScript library for building user interfaces', completed: true },
+    { id: 'nodejs', name: 'Node.js', level: 'intermediate', prerequisites: ['javascript'], description: 'JavaScript runtime for server-side development', completed: false },
+    { id: 'python', name: 'Python', level: 'intermediate', prerequisites: [], description: 'High-level programming language for various applications', completed: false },
+    { id: 'database', name: 'Database Design', level: 'intermediate', prerequisites: ['nodejs', 'python'], description: 'Designing and managing databases (SQL/NoSQL)', completed: false },
+    { id: 'testing', name: 'Testing & TDD', level: 'intermediate', prerequisites: ['javascript', 'python'], description: 'Writing tests and test-driven development practices', completed: false },
+    { id: 'deployment', name: 'Deployment & DevOps', level: 'advanced', prerequisites: ['git', 'nodejs'], description: 'Deploying applications and DevOps practices', completed: false },
+    { id: 'algorithms', name: 'Algorithms & Data Structures', level: 'advanced', prerequisites: ['javascript', 'python'], description: 'Fundamental computer science concepts', completed: false },
+  ];
+  const [skills, setSkills] = useState<SkillNode[]>(mockSkillsTree);
+  const [selectedSkill, setSelectedSkill] = useState<SkillNode | null>(null);
+  const [resourceFilterKeywords, setResourceFilterKeywords] = useState<string[] | null>(null);
   const [filters, setFilters] = useState<FilterOptions>({
     search: '',
     location: '',
@@ -563,6 +441,17 @@ export default function App() {
   const handleResourceSelect = (job: Job) => {
     setSelectedResourceJob(job);
     setShowTimeToEmployability(true);
+  };
+
+  const handleSkillClick = (skill: SkillNode) => {
+    setSelectedSkill(skill);
+    const keywords = skillResourceMap[skill.id] || [skill.name];
+    setResourceFilterKeywords(keywords.map(k => k.toLowerCase()));
+    setActiveTab('resources');
+  };
+
+  const handleToggleSkillComplete = (skillId: string) => {
+    setSkills(prevSkills => prevSkills.map(s => s.id === skillId ? { ...s, completed: !s.completed } : s));
   };
 
   return (
@@ -751,6 +640,11 @@ export default function App() {
               </p>
             </div>
             <VennDiagram jobs={jobs} onSelectJob={setSelectedJob} />
+            <div className="mt-8">
+              <h2 className="text-2xl font-bold text-gray-900 mb-2">Software Engineer Career Flowchart</h2>
+              <p className="text-gray-600 mb-4">Click skills to explore resources.</p>
+              <SkillsTree skills={skills} onSkillClick={handleSkillClick} onToggleComplete={handleToggleSkillComplete} />
+            </div>
           </div>
         )}
       </main>
