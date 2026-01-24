@@ -173,6 +173,106 @@ const mockResources: Resource[] = [
     url: '#',
     skillCovered: 'A11y',
   },
+  {
+    id: '5',
+    type: 'course',
+    title: 'The Complete JavaScript Course 2024',
+    provider: 'Udemy',
+    duration: '68',
+    relevanceScore: 98,
+    url: '#',
+    skillCovered: 'JavaScript',
+  },
+  {
+    id: '6',
+    type: 'course',
+    title: 'React - The Complete Guide',
+    provider: 'Udemy',
+    duration: '48',
+    relevanceScore: 96,
+    url: '#',
+    skillCovered: 'React',
+  },
+  {
+    id: '7',
+    type: 'course',
+    title: 'Node.js, Express, MongoDB & More',
+    provider: 'Udemy',
+    duration: '35',
+    relevanceScore: 94,
+    url: '#',
+    skillCovered: 'Node.js',
+  },
+  {
+    id: '8',
+    type: 'course',
+    title: 'Python for Everybody',
+    provider: 'Coursera',
+    duration: '20',
+    relevanceScore: 92,
+    url: '#',
+    skillCovered: 'Python',
+  },
+  {
+    id: '9',
+    type: 'course',
+    title: 'SQL for Data Science',
+    provider: 'Coursera',
+    duration: '12',
+    relevanceScore: 90,
+    url: '#',
+    skillCovered: 'Database',
+  },
+  {
+    id: '10',
+    type: 'course',
+    title: 'Git Complete: The Definitive Guide',
+    provider: 'Udemy',
+    duration: '8',
+    relevanceScore: 88,
+    url: '#',
+    skillCovered: 'Git',
+  },
+  {
+    id: '11',
+    type: 'course',
+    title: 'JavaScript Testing with Jest',
+    provider: 'Udemy',
+    duration: '6',
+    relevanceScore: 85,
+    url: '#',
+    skillCovered: 'Testing',
+  },
+  {
+    id: '12',
+    type: 'course',
+    title: 'Docker & Kubernetes: The Complete Guide',
+    provider: 'Udemy',
+    duration: '25',
+    relevanceScore: 87,
+    url: '#',
+    skillCovered: 'Deployment',
+  },
+  {
+    id: '13',
+    type: 'course',
+    title: 'Algorithms and Data Structures in JavaScript',
+    provider: 'Udemy',
+    duration: '15',
+    relevanceScore: 89,
+    url: '#',
+    skillCovered: 'Algorithms',
+  },
+  {
+    id: '14',
+    type: 'course',
+    title: 'HTML and CSS for Beginners',
+    provider: 'freeCodeCamp',
+    duration: '10',
+    relevanceScore: 95,
+    url: '#',
+    skillCovered: 'HTML',
+  },
 ];
 
 const mockUpdates: StatusUpdate[] = [
@@ -435,6 +535,9 @@ export default function App() {
     return true;
   });
 
+  // Jobs that actually have missing skills (used by Resources tab)
+  const jobsWithMissing = jobs.filter(j => Array.isArray(j.missingSkills) && j.missingSkills.length > 0);
+
   const NavButton = ({ 
     tab, 
     icon: Icon, 
@@ -592,26 +695,41 @@ export default function App() {
                   </p>
                 </div>
                 <div className="space-y-6">
-                  {jobs.filter(j => j.missingSkills.length > 0).map(job => (
-                    <div key={job.id}>
+                  {jobsWithMissing.length > 0 ? (
+                    jobsWithMissing.map(job => (
+                      <div key={job.id}>
+                        <div className="mb-4 p-4 bg-white rounded-lg border border-gray-200">
+                          <h3 className="font-semibold text-gray-900 mb-1">{job.title} at {job.company}</h3>
+                          <p className="text-sm text-gray-600 mb-3">
+                            Complete these resources to improve your hire chance from {job.hireChance}% to ~{Math.min(95, job.hireChance + job.missingSkills.length * 8)}%
+                          </p>
+                          <button
+                            onClick={() => handleResourceSelect(job)}
+                            className="text-sm text-[#F59E0B] hover:text-[#D97706] font-medium"
+                          >
+                            View Time to Employability →
+                          </button>
+                        </div>
+                        <ResourcesPanel
+                          resources={mockResources.filter(r => job.missingSkills.includes(r.skillCovered))}
+                          missingSkills={job.missingSkills}
+                        />
+                      </div>
+                    ))
+                  ) : (
+                    <div>
                       <div className="mb-4 p-4 bg-white rounded-lg border border-gray-200">
-                        <h3 className="font-semibold text-gray-900 mb-1">{job.title} at {job.company}</h3>
+                        <h3 className="font-semibold text-gray-900 mb-1">Curated Learning Resources</h3>
                         <p className="text-sm text-gray-600 mb-3">
-                          Complete these resources to improve your hire chance from {job.hireChance}% to ~{Math.min(95, job.hireChance + job.missingSkills.length * 8)}%
+                          We couldn't detect job-specific skill gaps, so here are curated resources to advance your skills.
                         </p>
-                        <button
-                          onClick={() => handleResourceSelect(job)}
-                          className="text-sm text-[#F59E0B] hover:text-[#D97706] font-medium"
-                        >
-                          View Time to Employability →
-                        </button>
                       </div>
                       <ResourcesPanel
-                        resources={mockResources.filter(r => job.missingSkills.includes(r.skillCovered))}
-                        missingSkills={job.missingSkills}
+                        resources={mockResources}
+                        missingSkills={[]}
                       />
                     </div>
-                  ))}
+                  )}
                 </div>
               </>
             )}
