@@ -169,7 +169,7 @@ export type JobRequirementsSchema = {
   jobId: number;
   description: string;
   timestamp: string;
-  isMeetRequirement: boolean | null;
+  is_meet_requirement: boolean | null;
 };
 export type JobSchema = {
   id: number;

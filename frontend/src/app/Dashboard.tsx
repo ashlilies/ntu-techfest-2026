@@ -5,6 +5,7 @@ import { JobCard, Job, JobRequirement } from '@/app/components/JobCard';
 import { ProgressTracker, ApplicationStage } from '@/app/components/ProgressTracker';
 import { YourProfile, Experience, SoftSkill, TechnicalSkill, Education, FinalYearProject } from '@/app/components/YourProfile';
 import { ResourcesPanel, Resource } from '@/app/components/ResourcesPanel';
+import { mockResources, skillResourceMap } from '@/app/data/resources';
 import { StatusUpdates, StatusUpdate } from '@/app/components/StatusUpdates';
 import { SearchFilters, FilterOptions } from '@/app/components/SearchFilters';
 import { CalendarView, CalendarEvent } from '@/app/components/CalendarView';
@@ -16,12 +17,12 @@ import { logout } from '@/store/authSlice';
 
 // Mock data with updated structure
 const mockRequirements: JobRequirement[] = [
-  { skill: 'React', level: 'required', yearsExperience: 3, userHasIt: true },
-  { skill: 'TypeScript', level: 'required', yearsExperience: 2, userHasIt: true },
-  { skill: 'Node.js', level: 'required', yearsExperience: 2, userHasIt: true },
-  { skill: 'GraphQL', level: 'required', yearsExperience: 1, userHasIt: false },
-  { skill: 'AWS', level: 'preferred', userHasIt: false },
-  { skill: 'Docker', level: 'preferred', userHasIt: false },
+  { skill: 'React', level: 'required', yearsExperience: 3, is_meet_requirement: true },
+  { skill: 'TypeScript', level: 'required', yearsExperience: 2, is_meet_requirement: true },
+  { skill: 'Node.js', level: 'required', yearsExperience: 2, is_meet_requirement: true },
+  { skill: 'GraphQL', level: 'required', yearsExperience: 1, is_meet_requirement: false },
+  { skill: 'AWS', level: 'preferred', is_meet_requirement: false },
+  { skill: 'Docker', level: 'preferred', is_meet_requirement: false },
 ];
 
 const mockJobs: Job[] = [
@@ -31,7 +32,9 @@ const mockJobs: Job[] = [
     company: 'TechCorp Inc.',
     location: 'San Francisco, CA',
     description: 'We are looking for a Senior Frontend Developer to join our team. You will be working with React, TypeScript, and modern web technologies to build amazing user experiences.',
-    salary: '$120k - $160k',
+    salary: '$10,000 - $13,333/month',
+    salaryLower: 10000,
+    salaryUpper: 13333,
     type: 'Full-time',
     compatibilityScore: 87,
     hireChance: 72,
@@ -54,7 +57,9 @@ const mockJobs: Job[] = [
     company: 'StartupXYZ',
     location: 'Remote',
     description: 'Join our fast-growing startup as a Full Stack Engineer. You will work on both frontend and backend technologies including Node.js, React, and cloud services.',
-    salary: '$100k - $140k',
+    salary: '$8,333 - $11,667/month',
+    salaryLower: 8333,
+    salaryUpper: 11667,
     type: 'Remote',
     compatibilityScore: 92,
     hireChance: 85,
@@ -64,10 +69,10 @@ const mockJobs: Job[] = [
     matchingSkills: ['React', 'Python', 'PostgreSQL', 'Docker'],
     missingSkills: [],
     requirements: [
-      { skill: 'React', level: 'required', yearsExperience: 2, userHasIt: true },
-      { skill: 'Python', level: 'required', yearsExperience: 3, userHasIt: true },
-      { skill: 'PostgreSQL', level: 'required', yearsExperience: 2, userHasIt: true },
-      { skill: 'Docker', level: 'preferred', userHasIt: true },
+      { skill: 'React', level: 'required', yearsExperience: 2, is_meet_requirement: true },
+      { skill: 'Python', level: 'required', yearsExperience: 3, is_meet_requirement: true },
+      { skill: 'PostgreSQL', level: 'required', yearsExperience: 2, is_meet_requirement: true },
+      { skill: 'Docker', level: 'preferred', is_meet_requirement: true },
     ],
     hiringManager: {
       name: 'Mike Chen',
@@ -80,7 +85,9 @@ const mockJobs: Job[] = [
     title: 'UI/UX Engineer',
     company: 'DesignHub',
     location: 'New York, NY',
-    salary: '$90k - $120k',
+    salary: '$7,500 - $10,000/month',
+    salaryLower: 7500,
+    salaryUpper: 10000,
     type: 'Hybrid',
     compatibilityScore: 68,
     hireChance: 55,
@@ -90,11 +97,11 @@ const mockJobs: Job[] = [
     matchingSkills: ['React', 'CSS'],
     missingSkills: ['Figma', 'Animation', 'A11y'],
     requirements: [
-      { skill: 'React', level: 'required', yearsExperience: 2, userHasIt: true },
-      { skill: 'Figma', level: 'required', yearsExperience: 2, userHasIt: false },
-      { skill: 'CSS/Tailwind', level: 'required', yearsExperience: 3, userHasIt: true },
-      { skill: 'Animation Libraries', level: 'preferred', userHasIt: false },
-      { skill: 'Accessibility', level: 'required', userHasIt: false },
+      { skill: 'React', level: 'required', yearsExperience: 2, is_meet_requirement: true },
+      { skill: 'Figma', level: 'required', yearsExperience: 2, is_meet_requirement: false },
+      { skill: 'CSS/Tailwind', level: 'required', yearsExperience: 3, is_meet_requirement: true },
+      { skill: 'Animation Libraries', level: 'preferred', is_meet_requirement: false },
+      { skill: 'Accessibility', level: 'required', is_meet_requirement: false },
     ],
     deadline: 'Feb 5',
     hiringManager: {
@@ -108,7 +115,9 @@ const mockJobs: Job[] = [
     title: 'Backend Developer',
     company: 'DataFlow Systems',
     location: 'Austin, TX',
-    salary: '$110k - $150k',
+    salary: '$9,167 - $12,500/month',
+    salaryLower: 9167,
+    salaryUpper: 12500,
     type: 'Full-time',
     compatibilityScore: 78,
     hireChance: 80,
@@ -118,11 +127,11 @@ const mockJobs: Job[] = [
     matchingSkills: ['Python', 'PostgreSQL'],
     missingSkills: ['Django', 'Redis', 'Kubernetes'],
     requirements: [
-      { skill: 'Python', level: 'required', yearsExperience: 4, userHasIt: true },
-      { skill: 'Django/FastAPI', level: 'required', yearsExperience: 3, userHasIt: false },
-      { skill: 'PostgreSQL', level: 'required', yearsExperience: 2, userHasIt: true },
-      { skill: 'Redis', level: 'preferred', userHasIt: false },
-      { skill: 'Kubernetes', level: 'preferred', userHasIt: false },
+      { skill: 'Python', level: 'required', yearsExperience: 4, is_meet_requirement: true },
+      { skill: 'Django/FastAPI', level: 'required', yearsExperience: 3, is_meet_requirement: false },
+      { skill: 'PostgreSQL', level: 'required', yearsExperience: 2, is_meet_requirement: true },
+      { skill: 'Redis', level: 'preferred', is_meet_requirement: false },
+      { skill: 'Kubernetes', level: 'preferred', is_meet_requirement: false },
     ],
   },
 ];
@@ -135,148 +144,7 @@ const mockStages: ApplicationStage[] = [
   { id: '5', name: 'Offer', status: 'pending' },
 ];
 
-const mockResources: Resource[] = [
-  {
-    id: '1',
-    type: 'course',
-    title: 'GraphQL Fundamentals',
-    provider: 'Udemy',
-    duration: '8',
-    relevanceScore: 95,
-    url: '#',
-    skillCovered: 'GraphQL',
-  },
-  {
-    id: '2',
-    type: 'certification',
-    title: 'AWS Certified Developer',
-    provider: 'Amazon Web Services',
-    duration: '40',
-    relevanceScore: 88,
-    url: '#',
-    skillCovered: 'AWS',
-  },
-  {
-    id: '3',
-    type: 'video',
-    title: 'Figma for Developers',
-    provider: 'YouTube',
-    duration: '2',
-    relevanceScore: 76,
-    url: '#',
-    skillCovered: 'Figma',
-  },
-  {
-    id: '4',
-    type: 'article',
-    title: 'Web Accessibility Best Practices',
-    provider: 'MDN Web Docs',
-    duration: '1',
-    relevanceScore: 82,
-    url: '#',
-    skillCovered: 'A11y',
-  },
-  {
-    id: '5',
-    type: 'course',
-    title: 'The Complete JavaScript Course 2024',
-    provider: 'Udemy',
-    duration: '68',
-    relevanceScore: 98,
-    url: '#',
-    skillCovered: 'JavaScript',
-  },
-  {
-    id: '6',
-    type: 'course',
-    title: 'React - The Complete Guide',
-    provider: 'Udemy',
-    duration: '48',
-    relevanceScore: 96,
-    url: '#',
-    skillCovered: 'React',
-  },
-  {
-    id: '7',
-    type: 'course',
-    title: 'Node.js, Express, MongoDB & More',
-    provider: 'Udemy',
-    duration: '35',
-    relevanceScore: 94,
-    url: '#',
-    skillCovered: 'Node.js',
-  },
-  {
-    id: '8',
-    type: 'course',
-    title: 'Python for Everybody',
-    provider: 'Coursera',
-    duration: '20',
-    relevanceScore: 92,
-    url: '#',
-    skillCovered: 'Python',
-  },
-  {
-    id: '9',
-    type: 'course',
-    title: 'SQL for Data Science',
-    provider: 'Coursera',
-    duration: '12',
-    relevanceScore: 90,
-    url: '#',
-    skillCovered: 'Database',
-  },
-  {
-    id: '10',
-    type: 'course',
-    title: 'Git Complete: The Definitive Guide',
-    provider: 'Udemy',
-    duration: '8',
-    relevanceScore: 88,
-    url: '#',
-    skillCovered: 'Git',
-  },
-  {
-    id: '11',
-    type: 'course',
-    title: 'JavaScript Testing with Jest',
-    provider: 'Udemy',
-    duration: '6',
-    relevanceScore: 85,
-    url: '#',
-    skillCovered: 'Testing',
-  },
-  {
-    id: '12',
-    type: 'course',
-    title: 'Docker & Kubernetes: The Complete Guide',
-    provider: 'Udemy',
-    duration: '25',
-    relevanceScore: 87,
-    url: '#',
-    skillCovered: 'Deployment',
-  },
-  {
-    id: '13',
-    type: 'course',
-    title: 'Algorithms and Data Structures in JavaScript',
-    provider: 'Udemy',
-    duration: '15',
-    relevanceScore: 89,
-    url: '#',
-    skillCovered: 'Algorithms',
-  },
-  {
-    id: '14',
-    type: 'course',
-    title: 'HTML and CSS for Beginners',
-    provider: 'freeCodeCamp',
-    duration: '10',
-    relevanceScore: 95,
-    url: '#',
-    skillCovered: 'HTML',
-  },
-];
+// use shared mockResources from data file
 
 const mockSkillsTree: SkillNode[] = [
   {
@@ -650,6 +518,9 @@ const mockUpdates: StatusUpdate[] = [
   },
 ];
 
+// Map skill node ids to resource keywords (resource.skillCovered values)
+
+
 const mockCalendarEvents: CalendarEvent[] = [
   {
     id: '1',
@@ -707,6 +578,7 @@ export default function App() {
   const [skills, setSkills] = useState<SkillNode[]>(roleSkillsMap['frontend']);
   const [selectedSkill, setSelectedSkill] = useState<SkillNode | null>(null);
   const [profileStrength, setProfileStrength] = useState<number>(85);
+  const [resourceFilterKeywords, setResourceFilterKeywords] = useState<string[] | null>(null);
 
   // Profile state
   const [experiences, setExperiences] = useState<Experience[]>([
@@ -873,14 +745,14 @@ export default function App() {
           yearsExperience = parseInt(yearMatch[1]);
         }
 
-        // For now, assume user doesn't have the skill (this could be enhanced with user profile data)
-        const userHasIt = false;
+        const is_meet_requirement =
+          req?.is_meet_requirement ?? req?.isMeetRequirement ?? false;
 
         return {
           skill,
           level,
           yearsExperience,
-          userHasIt
+          is_meet_requirement,
         };
       });
     };
@@ -888,13 +760,18 @@ export default function App() {
     const extractedSkills = extractSkills(apiJob.description || '');
     const parsedRequirements = parseRequirements(apiJob.jobRequirements || []);
     
+    const monthlySalaryLower = Math.round(apiJob.salaryLower / 12);
+    const monthlySalaryUpper = Math.round(apiJob.salaryUpper / 12);
+    
     return {
       id: apiJob.id.toString(),
       title: apiJob.title,
       company: apiJob.company,
       location: apiJob.location,
       description: apiJob.description,
-      salary: apiJob.salaryDesc || `$${apiJob.salaryLower} - $${apiJob.salaryUpper}`,
+      salary: `$${monthlySalaryLower.toLocaleString()} - $${monthlySalaryUpper.toLocaleString()}/month`,
+      salaryLower: monthlySalaryLower,
+      salaryUpper: monthlySalaryUpper,
       type: apiJob.employmentType?.name || 'Full-time',
       compatibilityScore: matchScores[apiJob.id]?.matchScore || Math.min(Math.max(Math.floor(Math.random() * 40) + 60, 0), 100),
       hireChance: matchScores[apiJob.id]?.hireScore || Math.min(Math.max(Math.floor(Math.random() * 40) + 50, 0), 100),
@@ -1006,6 +883,23 @@ export default function App() {
     if (filters.minInterestMatch && job.interestMatch < filters.minInterestMatch) {
       return false;
     }
+    if (filters.salaryRange) {
+      const parseSalaryRange = (range: string) => {
+        if (range.includes('+')) {
+          const min = parseInt(range.replace('k+', '')) * 1000;
+          return { min, max: Infinity };
+        } else {
+          const [minStr, maxStr] = range.split('-');
+          const min = parseInt(minStr.replace('k', '')) * 1000;
+          const max = parseInt(maxStr.replace('k', '')) * 1000;
+          return { min, max };
+        }
+      };
+      const { min, max } = parseSalaryRange(filters.salaryRange);
+      if (!(job.salaryLower <= max && job.salaryUpper >= min)) {
+        return false;
+      }
+    }
     return true;
   });
 
@@ -1037,8 +931,11 @@ export default function App() {
   };
 
   const handleSkillClick = (skill: SkillNode) => {
-    setSelectedSkill(skill);
-    setActiveTab('resources');
+  setSelectedSkill(skill);
+  // derive resource keywords from mapping, fallback to skill name
+  const keywords = skillResourceMap[skill.id] || [skill.name];
+  setResourceFilterKeywords(keywords.map(k => k.toLowerCase()));
+  setActiveTab('resources');
   };
 
   const handleToggleSkillComplete = (skillId: string) => {
@@ -1237,6 +1134,10 @@ export default function App() {
                 <div className="space-y-4">
                   {mockResources
                     .filter(resource => {
+                      // if explicit keywords provided use them
+                      if (resourceFilterKeywords && resourceFilterKeywords.length > 0) {
+                        return resourceFilterKeywords.some(kw => resource.skillCovered.toLowerCase().includes(kw) || kw.includes(resource.skillCovered.toLowerCase()));
+                      }
                       const skillName = selectedSkill!.name.toLowerCase();
                       const resourceSkill = resource.skillCovered.toLowerCase();
                       return resourceSkill.includes(skillName.split(' ')[0]) ||
@@ -1282,6 +1183,9 @@ export default function App() {
                       </div>
                     ))}
                   {mockResources.filter(resource => {
+                      if (resourceFilterKeywords && resourceFilterKeywords.length > 0) {
+                        return resourceFilterKeywords.some(kw => resource.skillCovered.toLowerCase().includes(kw) || kw.includes(resource.skillCovered.toLowerCase()));
+                      }
                       const skillName = selectedSkill!.name.toLowerCase();
                       const resourceSkill = resource.skillCovered.toLowerCase();
                       return resourceSkill.includes(skillName.split(' ')[0]) ||
@@ -1451,9 +1355,9 @@ export default function App() {
                       <div key={idx} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
                         <div className="flex items-center gap-3">
                           <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
-                            req.userHasIt ? 'bg-green-500' : 'bg-red-500'
+                            req.is_meet_requirement ? 'bg-green-500' : 'bg-red-500'
                           }`}>
-                            {req.userHasIt ? '✓' : '✗'}
+                            {req.is_meet_requirement ? '✓' : '✗'}
                           </div>
                           <div>
                             <p className="font-medium text-gray-900">{req.skill}</p>
